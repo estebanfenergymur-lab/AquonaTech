@@ -1,0 +1,154 @@
+{
+  "app_name": "AQUONA Field Service",
+  "personality": "1 iOS-Native Clean",
+  "personality_one_liner": "Professional, trustworthy, and clean corporate utility that prioritizes fast data entry, clear hierarchy, and offline reliability for field technicians.",
+  "color": {
+    "surface": "#F8FAFC",
+    "onSurface": "#0F172A",
+    "surfaceSecondary": "#FFFFFF",
+    "onSurfaceSecondary": "#1E293B",
+    "surfaceTertiary": "#F1F5F9",
+    "onSurfaceTertiary": "#475569",
+    "surfaceInverse": "#0F172A",
+    "onSurfaceInverse": "#F8FAFC",
+    "brand": "#0284C7",
+    "brandPrimary": "#0284C7",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#E0F2FE",
+    "onBrandSecondary": "#0369A1",
+    "brandTertiary": "#BAE6FD",
+    "onBrandTertiary": "#075985",
+    "success": "#16A34A",
+    "onSuccess": "#FFFFFF",
+    "warning": "#EAB308",
+    "onWarning": "#FFFFFF",
+    "error": "#DC2626",
+    "onError": "#FFFFFF",
+    "info": "#0284C7",
+    "onInfo": "#FFFFFF",
+    "border": "#E2E8F0",
+    "borderStrong": "#94A3B8",
+    "divider": "#F1F5F9"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Geist",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous vertical rhythms for outdoor readability; large hit targets (min 44pt). Form inputs need breathing room to prevent accidental mis-taps.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "1",
+  "navigation": "stack_only",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": "false",
+    "do's": [
+      "Use solid surfaceSecondary with shadow 1 for elevated surfaces.",
+      "Keep forms fully opaque for maximum sunlight readability."
+    ],
+    "dont's": [
+      "No glass effects. The app needs high contrast and performance for field devices."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Login",
+      "purpose": "Authenticate Master Admin or Technician via JWT, set role context.",
+      "states": {
+        "loading": "Centered spinner, button disabled.",
+        "empty": "N/A",
+        "error": "Inline error message above the submit button, retaining email."
+      },
+      "layout": "Header with Aquona logo image. Two segmented controls or tabs for 'Técnico' / 'Master'. Standard email/password inputs with labels above. Full-width primary CTA 'Entrar'. Minimalist surface layout."
+    },
+    {
+      "name": "Home",
+      "purpose": "Primary navigation hub listing all available templates grouped by category.",
+      "states": {
+        "loading": "Skeleton list of categories.",
+        "empty": "N/A - templates are static.",
+        "error": "Error fetching config. Retry button."
+      },
+      "layout": "Header with Logo and Logout button. Two major collapsible sections: 'Instalaciones' and 'Revisiones'. Each section header has a right chevron and bold title. Expanded state shows template cards (e.g., 'Black Star', 'OSLO Ósmosis'). Cards are full width with 16pt margin, shadow tier 1, min 56pt height."
+    },
+    {
+      "name": "Check-in Form",
+      "purpose": "Fillable template for technicians to log measurements, materials, and observations.",
+      "states": {
+        "loading": "Skeleton form rows.",
+        "empty": "N/A",
+        "error": "Toast or inline error for failed saves."
+      },
+      "layout": "Single column scroll. Form inputs have labels above. Checklists (OK/Sustituido/N.A.) use segmented controls or inline radio groups for fast 1-tap entry. Materials list has right-aligned checkboxes. Sticky 'Continuar' CTA fixed at bottom inside KeyboardAvoidingView."
+    },
+    {
+      "name": "Summary & Signature",
+      "purpose": "Review line items, calculate totals, capture client/tech signatures, and export PDF.",
+      "states": {
+        "loading": "Generating PDF spinner overlay.",
+        "empty": "N/A",
+        "error": "Error creating PDF or saving signature. Retry button."
+      },
+      "layout": "Displays a read-only invoice/summary of replaced materials and base revision price. Large 'Sign here' pad with borderStrong outline, 150pt min height, 'Clear' button above. Final 'Exportar a PDF' primary button sticky at bottom."
+    },
+    {
+      "name": "Price Database (Master)",
+      "purpose": "CRUD list for managing revision base prices and extra materials.",
+      "states": {
+        "loading": "Skeleton list rows.",
+        "empty": "Illustration of database + 'No hay precios'.",
+        "error": "Failed to fetch prices. Retry button."
+      },
+      "layout": "List view of items with price right-aligned. Tapping an item opens a bottom sheet with a form to edit Name and Price. FAB (Floating Action Button) to add new items."
+    }
+  ],
+  "images": {
+    "login_hero": {
+      "url": "https://images.unsplash.com/photo-1535868118629-f37bcd69ff59?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzh8MHwxfHNlYXJjaHwxfHxjbGVhbiUyMGJsdWUlMjB3YXRlciUyMGRyb3AlMjBjbG9zZSUyMHVwfGVufDB8fHx8MTc4NDIxODQ3OXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Clean blue water drop ripples"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the corporate water-blue (brandPrimary: #0284C7) as requested; do not default to grey-black for this app as it explicitly calls for brand integration.",
+    "Form inputs must have labels ABOVE the input box. Input fields should use surfaceTertiary background to differentiate from the white cards.",
+    "Ensure large touch targets (minimum 44x44pt) for checklist items and buttons, as technicians will use this outdoors or with gloves.",
+    "The Signature Pad area must have a visible bounding box (borderStrong) with explicit 'Clear' / 'Undo' text buttons above it. Present the signature as a contract, showing summary line items immediately before the pad.",
+    "Primary buttons must be full-width and sticky at the bottom of scrolling screens.",
+    "No glassmorphism. This is a high-performance utility app for field technicians, rely on solid surfaceSecondary and shadow 1 for elevation.",
+    "Do NOT use Inter or Roboto. Use 'Plus Jakarta Sans' for headers/display and 'Geist' for standard text inputs and body.",
+    "Implement offline-first behaviors visually: show local save states immediately and don't block the UI with spinners when saving form rows.",
+    "Collapsible sections in the Home screen should use a clear right-aligned chevron that rotates on expand."
+  ]
+}
