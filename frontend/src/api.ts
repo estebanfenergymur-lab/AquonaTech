@@ -1,0 +1,134 @@
+import { storage } from "@/src/utils/storage";
+
+const BASE = process.env.EXPO_PUBLIC_BACKEND_URL;
+export const API = `${BASE}/api`;
+export const TOKEN_KEY = "aquona_token";
+
+async function authHeaders(): Promise<Record<string, string>> {
+  const token = await storage.secureGet<string>(TOKEN_KEY, "");
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+async function handle(res: Response) {
+  const text = await res.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
+  if (!res.ok) {
+    const detail = (data && data.detail) || "Error en la solicitud";
+    throw new Error(typeof detail === "string" ? detail : "Error en la solicitud");
+  }
+  return data;
+}
+
+export const api = {
+  async login(email: string, password: string) {
+    const res = await fetch(`${API}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    return handle(res);
+  },
+  async me() {
+    const res = await fetch(`${API}/auth/me`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async register(body: { name: string; email: string; password: string; role: string }) {
+    const res = await fetch(`${API}/auth/register`, {
+      method: "POST",
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+    });
+    return handle(res);
+  },
+  async getUsers() {
+    const res = await fetch(`${API}/users`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async getTemplates() {
+    const res = await fetch(`${API}/templates`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async getTemplate(id: string) {
+    const res = await fetch(`${API}/templates/${id}`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async getPrices() {
+    const res = await fetch(`${API}/prices`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async createPrice(body: any) {
+    const res = await fetch(`${API}/prices`, {
+      method: "POST",
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+    });
+    return handle(res);
+  },
+  async updatePrice(id: string, body: any) {
+    const res = await fetch(`${API}/prices/${id}`, {
+      method: "PUT",
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+    });
+    return handle(res);
+  },
+  async deletePrice(id: string) {
+    const res = await fetch(`${API}/prices/${id}`, {
+      method: "DELETE",
+      headers: await authHeaders(),
+    });
+    return handle(res);
+  },
+  async createReport(body: any) {
+    const res = await fetch(`${API}/reports`, {
+      method: "POST",
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+    });
+    return handle(res);
+  },
+  async getReports() {
+    const res = await fetch(`${API}/reports`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async deleteReport(id: string) {
+    const res = await fetch(`${API}/reports/${id}`, {
+      method: "DELETE",
+      headers: await authHeaders(),
+    });
+    return handle(res);
+  },
+};
+
+export type PriceItem = {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  unit: string;
+};
+
+export type TemplateField = {
+  key: string;
+  label: string;
+  type: "text" | "number" | "textarea" | "date" | "checklist" | "checkbox" | "gasnogas";
+  options?: string[];
+  hint?: string;
+  keyboard?: string;
+};
+
+export type TemplateSection = { title: string; fields: TemplateField[] };
+export type Template = {
+  id: string;
+  name: string;
+  subtitle: string;
+  category: string;
+  sections: TemplateSection[];
+};
