@@ -1,10 +1,8 @@
 import React, { useState } from "react";
 import { View, StyleSheet, Pressable, Modal, FlatList, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius, shadow } from "@/src/theme";
-import { AppText, Button, TextField } from "@/src/components/ui";
+import { AppText, TextField } from "@/src/components/ui";
 import { api } from "@/src/api";
 import { useToast } from "@/src/components/Toast";
 
@@ -35,9 +33,6 @@ export default function ClientSearchModal({
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Client[]>([]);
   const [loading, setLoading] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const [newClient, setNewClient] = useState<any>({ nombre: "", apellido: "", poblacion: "", direccion: "", telefono: "", tipo: "contado", n_cliente: "", n_contrato: "" });
-  const [saving, setSaving] = useState(false);
 
   const doSearch = async (text: string) => {
     setQ(text);
@@ -55,103 +50,57 @@ export default function ClientSearchModal({
     }
   };
 
-  const saveNew = async () => {
-    if (!newClient.nombre.trim()) {
-      toast.show("Introduce al menos el nombre", "error");
-      return;
-    }
-    setSaving(true);
-    try {
-      const created = await api.createClient(newClient);
-      toast.show("Cliente añadido", "success");
-      setAddOpen(false);
-      onSelect(created);
-    } catch (e: any) {
-      toast.show(e.message || "Error al guardar", "error");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.handle} />
-        {addOpen ? (
-          <KeyboardAwareScrollView bottomOffset={20} keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}>
-            <AppText weight="displaySemiBold" size={17} color={colors.onSurface} style={{ marginBottom: spacing.md }}>
-              Nuevo cliente
-            </AppText>
-            <TextField label="Nombre" testID="client-new-nombre" value={newClient.nombre} onChangeText={(v) => setNewClient((p: any) => ({ ...p, nombre: v }))} />
-            <TextField label="Apellidos" testID="client-new-apellido" value={newClient.apellido} onChangeText={(v) => setNewClient((p: any) => ({ ...p, apellido: v }))} />
-            <TextField label="Dirección" value={newClient.direccion} onChangeText={(v) => setNewClient((p: any) => ({ ...p, direccion: v }))} />
-            <TextField label="Población" value={newClient.poblacion} onChangeText={(v) => setNewClient((p: any) => ({ ...p, poblacion: v }))} />
-            <TextField label="Teléfono" value={newClient.telefono} keyboardType="phone-pad" onChangeText={(v) => setNewClient((p: any) => ({ ...p, telefono: v }))} />
-            <TextField label="Nº contrato" value={newClient.n_contrato} onChangeText={(v) => setNewClient((p: any) => ({ ...p, n_contrato: v }))} />
-            <AppText weight="medium" size={13} color={colors.onSurfaceSecondary} style={{ marginBottom: spacing.sm }}>
-              Tipo
-            </AppText>
-            <View style={styles.tipoRow}>
-              {[{ k: "financiado", l: "Financiado" }, { k: "contado", l: "Contado" }].map((t) => (
-                <Pressable key={t.k} onPress={() => setNewClient((p: any) => ({ ...p, tipo: t.k }))} style={[styles.tipoOpt, newClient.tipo === t.k && styles.tipoActive]}>
-                  <AppText weight={newClient.tipo === t.k ? "semibold" : "regular"} size={14} color={newClient.tipo === t.k ? colors.onBrand : colors.onSurfaceSecondary}>
-                    {t.l}
-                  </AppText>
-                </Pressable>
-              ))}
-            </View>
-            <View style={{ height: spacing.lg }} />
-            <Button title="Guardar y usar" testID="client-new-save" onPress={saveNew} loading={saving} />
-            <View style={{ height: spacing.sm }} />
-            <Button title="Cancelar" variant="ghost" onPress={() => setAddOpen(false)} />
-          </KeyboardAwareScrollView>
-        ) : (
-          <>
-            <AppText weight="displaySemiBold" size={17} color={colors.onSurface} style={{ marginBottom: spacing.md }}>
-              Buscar cliente
-            </AppText>
-            <TextField placeholder="Nombre, nº cliente o contrato…" testID="client-search-input" value={q} onChangeText={doSearch} autoFocus style={{ marginBottom: 0 }} />
-            {loading && <ActivityIndicator color={colors.brand} style={{ marginTop: spacing.md }} />}
-            <FlatList
-              data={results}
-              keyExtractor={(c) => c.id}
-              style={{ marginTop: spacing.md, maxHeight: 340 }}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={
-                !loading && q.length >= 2 ? (
-                  <AppText size={13} color={colors.muted} style={{ textAlign: "center", marginTop: spacing.md }}>
-                    Sin resultados
-                  </AppText>
-                ) : null
-              }
-              renderItem={({ item }) => (
-                <Pressable testID={`client-result-${item.id}`} style={styles.result} onPress={() => onSelect(item)}>
-                  <View style={{ flex: 1 }}>
-                    <AppText weight="medium" size={15} color={colors.onSurface}>
-                      {item.nombre} {item.apellido}
-                    </AppText>
-                    <AppText size={12} color={colors.muted}>
-                      {[item.poblacion, item.n_contrato].filter(Boolean).join(" · ")}
-                    </AppText>
-                  </View>
-                  <View style={[styles.tag, { backgroundColor: item.tipo === "financiado" ? colors.goldSoft : colors.brandSoft }]}>
-                    <AppText size={10} weight="semibold" color={item.tipo === "financiado" ? colors.warning : colors.brandDark}>
-                      {item.tipo === "financiado" ? "FINANCIADO" : "CONTADO"}
-                    </AppText>
-                  </View>
-                </Pressable>
-              )}
-            />
-            <View style={{ height: spacing.sm }} />
-            <Button
-              title="+ Nuevo cliente"
-              variant="secondary"
-              testID="client-add-button"
-              onPress={() => setAddOpen(true)}
-            />
-          </>
-        )}
+        <AppText weight="displaySemiBold" size={17} color={colors.onSurface} style={{ marginBottom: spacing.md }}>
+          Buscar cliente
+        </AppText>
+        <TextField
+          placeholder="Nombre, nº cliente o contrato…"
+          testID="client-search-input"
+          value={q}
+          onChangeText={doSearch}
+          autoFocus
+          style={{ marginBottom: 0 }}
+        />
+        {loading && <ActivityIndicator color={colors.brand} style={{ marginTop: spacing.md }} />}
+        <FlatList
+          data={results}
+          keyExtractor={(c) => c.id}
+          style={{ marginTop: spacing.md, maxHeight: 380 }}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={
+            !loading && q.length >= 2 ? (
+              <AppText size={13} color={colors.muted} style={{ textAlign: "center", marginTop: spacing.md }}>
+                Sin resultados. Contacta con administración si el cliente no aparece.
+              </AppText>
+            ) : (
+              <AppText size={13} color={colors.muted} style={{ textAlign: "center", marginTop: spacing.md }}>
+                Escribe al menos 2 caracteres para buscar.
+              </AppText>
+            )
+          }
+          renderItem={({ item }) => (
+            <Pressable testID={`client-result-${item.id}`} style={styles.result} onPress={() => onSelect(item)}>
+              <View style={{ flex: 1 }}>
+                <AppText weight="medium" size={15} color={colors.onSurface}>
+                  {item.nombre} {item.apellido}
+                </AppText>
+                <AppText size={12} color={colors.muted}>
+                  {[item.poblacion, item.n_contrato].filter(Boolean).join(" · ")}
+                </AppText>
+              </View>
+              <View style={[styles.tag, { backgroundColor: item.tipo === "financiado" ? colors.goldSoft : colors.brandSoft }]}>
+                <AppText size={10} weight="semibold" color={item.tipo === "financiado" ? colors.warning : colors.brandDark}>
+                  {item.tipo === "financiado" ? "FINANCIADO" : "CONTADO"}
+                </AppText>
+              </View>
+            </Pressable>
+          )}
+        />
       </View>
     </Modal>
   );
@@ -180,7 +129,4 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.sm },
-  tipoRow: { flexDirection: "row", gap: spacing.sm },
-  tipoOpt: { flex: 1, height: 46, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceInput, alignItems: "center", justifyContent: "center" },
-  tipoActive: { backgroundColor: colors.brand, borderColor: colors.brand },
 });

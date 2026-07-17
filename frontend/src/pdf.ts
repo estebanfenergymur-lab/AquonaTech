@@ -2,6 +2,7 @@ import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 import { AQUONA_LOGO_BASE64 } from "@/src/logo";
+import { MACHINE_IMAGES } from "@/src/machines";
 import type { Template } from "@/src/api";
 import type { LineItem } from "@/src/context/DraftContext";
 
@@ -81,6 +82,11 @@ export function buildReportHtml(opts: {
         <div class="gallery">${photos.map((p) => `<img src="${p}" class="gal-img"/>`).join("")}</div></div>`
     : "";
 
+  const machineImg = template.image && MACHINE_IMAGES[template.image] ? MACHINE_IMAGES[template.image] : null;
+  const machineHtml = machineImg
+    ? `<div class="machine"><img src="${machineImg}" class="machine-img"/></div>`
+    : "";
+
   const clientMetaHtml = values.tipo_pago
     ? `<div class="section"><div class="section-title">Tipo de cliente</div>
         <table class="fields"><tr><td class="k">Forma de pago</td><td class="v">${
@@ -119,6 +125,8 @@ export function buildReportHtml(opts: {
     .equip-img { max-height:220px; max-width:100%; border-radius:8px; border:1px solid #E2ECF4; }
     .gallery { display:flex; flex-wrap:wrap; gap:8px; }
     .gal-img { width:31%; height:120px; object-fit:cover; border-radius:6px; border:1px solid #E2ECF4; }
+    .machine { text-align:center; margin: 4px 0 14px; }
+    .machine-img { max-height:180px; max-width:70%; object-fit:contain; }
     .footer { margin-top:28px; text-align:center; font-size:10px; color:#94AEC4; border-top:1px solid #E2ECF4; padding-top:10px; }
   </style></head>
   <body>
@@ -131,6 +139,7 @@ export function buildReportHtml(opts: {
         <div class="date">Emitido: ${today}</div>
       </div>
     </div>
+    ${machineHtml}
     ${sectionsHtml}
     ${clientMetaHtml}
     ${equipmentHtml}

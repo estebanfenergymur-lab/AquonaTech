@@ -18,8 +18,9 @@ import { AppText, Card } from "@/src/components/ui";
 import { useAuth } from "@/src/context/AuthContext";
 import { useToast } from "@/src/components/Toast";
 import { api } from "@/src/api";
+import { MACHINE_IMAGES } from "@/src/machines";
 
-type TItem = { id: string; name: string; subtitle: string; category: string };
+type TItem = { id: string; name: string; subtitle: string; category: string; image?: string };
 
 const SECTION_META: Record<string, { title: string; icon: string; color: string }> = {
   instalaciones: { title: "Instalaciones", icon: "construct", color: colors.brand },
@@ -81,7 +82,11 @@ function CollapsibleSection({
               style={({ pressed }) => [styles.itemCard, pressed && { backgroundColor: colors.brandSoft }]}
               onPress={() => onSelect(it.id)}
             >
-              <View style={styles.itemDot} />
+              {it.image && MACHINE_IMAGES[it.image] ? (
+                <Image source={{ uri: MACHINE_IMAGES[it.image] }} style={styles.itemThumb} contentFit="contain" />
+              ) : (
+                <View style={styles.itemDot} />
+              )}
               <View style={{ flex: 1 }}>
                 <AppText weight="semibold" size={15} color={colors.onSurface}>
                   {it.name}
@@ -267,4 +272,5 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   itemDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
+  itemThumb: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.white },
 });

@@ -243,6 +243,7 @@ async def get_templates(user: dict = Depends(get_current_user)):
             "name": t["name"],
             "subtitle": t.get("subtitle", ""),
             "category": t["category"],
+            "image": t.get("image"),
         })
     return grouped
 

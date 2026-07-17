@@ -7,9 +7,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { colors, spacing, radius, fonts, shadow } from "@/src/theme";
 import { AppText, Button, TextField } from "@/src/components/ui";
 import { api, Template, TemplateField } from "@/src/api";
+import { MACHINE_IMAGES } from "@/src/machines";
 import { useDraft } from "@/src/context/DraftContext";
 import { useToast } from "@/src/components/Toast";
 import ClientSearchModal, { Client } from "@/src/components/ClientSearchModal";
@@ -205,6 +207,24 @@ export default function FormScreen() {
         bottomOffset={90}
         keyboardShouldPersistTaps="handled"
       >
+        {template.image && MACHINE_IMAGES[template.image] ? (
+          <View style={styles.machineCard} testID="machine-image">
+            <Image
+              source={{ uri: MACHINE_IMAGES[template.image] }}
+              style={styles.machineImg}
+              contentFit="contain"
+            />
+            <View style={styles.machineCaption}>
+              <AppText weight="displaySemiBold" size={15} color={colors.onSurface}>
+                {template.name}
+              </AppText>
+              <AppText size={12} color={colors.muted}>
+                {template.subtitle}
+              </AppText>
+            </View>
+          </View>
+        ) : null}
+
         <Pressable testID="search-client-button" style={styles.clientBtn} onPress={() => setClientModal(true)}>
           <Ionicons name="search" size={18} color={colors.brand} />
           <View style={{ flex: 1 }}>
@@ -271,6 +291,16 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   backBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  machineCard: {
+    backgroundColor: colors.surfaceCard,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+    alignItems: "center",
+    ...shadow.soft,
+  },
+  machineImg: { width: "100%", height: 160, backgroundColor: colors.surfaceTertiary, borderRadius: radius.md },
+  machineCaption: { alignItems: "center", marginTop: spacing.sm },
   clientBtn: {
     flexDirection: "row",
     alignItems: "center",

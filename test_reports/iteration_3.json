@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 3 (no new-client on-the-fly, 7 instalaciones + 2 revisiones with machine images) fully validated. Backend: 40/40 pytest cases pass (36 regression + 4 new/updated). New coverage: GET /api/templates now returns exactly 7 instalaciones + 2 revisiones with ids {orion_2_0, orion_antical, orion_2_0_inst, black_star, osmosis, oslo, fuentes, smart_water, ozono} and every grouped item exposes a non-null 'image' key; GET /api/templates/{id} for orion_2_0_inst, osmosis, fuentes, smart_water and ozono returns the full sections/fields and image mapping (orion, osmosis, fuentes, smartwater, ozono respectively); the 'modelo' checklist has options ['RIO','Rainbow','Vyrta'] (osmosis), ['Rialta','Pacific','Marea'] (fuentes) and ['EcofrogPro','Dual Clean 2.0','Ecofrog Industrial'] (ozono). Regression: MASTER/TECNICO login, MASTER-only prices CRUD, reports create/list/get/delete + ownership, integrations status returns both false, send-infoges returns 400 with 'Infoges-c aún no está configurado…' when not configured, GET /api/clients search still works and POST /api/clients still exists (backend), and 5 seeded demo clients continue to be returned. Frontend (Expo web 390x844) as TECNICO: home lists both categories (Instalaciones section shows 7 cards ORION 2.0 / Black Star / Ósmosis / OSLO Ósmosis / Fuentes / Smart Water / Ozono with machine thumbnails; Revisiones section collapsible with 2 items). Opening Ozono renders the machine image header (testID=machine-image), the 'Buscar cliente' button (search-client-button), the Modelo checklist [EcofrogPro | Dual Clean 2.0 | Ecofrog Industrial] and NO 'Nuevo cliente' button anywhere in the client search modal (client-search-input is present but no add-client / new-client testID and no 'Nuevo cliente' text — removal confirmed). Client search 'gar' returned María García López; selecting her fills Nº Contrato=CT-2045 and shows the green 'Cliente cargado: María García López' banner and FINANCIADO chip on the search-client row. No red-screen or JS pageerrors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Pre-existing RN-web deprecation warnings 'shadow* style props are deprecated. Use boxShadow.' Reference: /app/frontend/src/theme"},
+      {"component": "props.pointerEvents", "issue": "Console warning 'props.pointerEvents is deprecated. Use style.pointerEvents' (likely from ClientSearchModal / Modal backdrop). Reference: /app/frontend/src/components/ClientSearchModal.tsx"},
+      {"component": "Animated.useNativeDriver", "issue": "Pre-existing 'useNativeDriver is not supported' warning on collapsible section animations on web. Reference: /app/frontend/app/(app)/home.tsx"}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_aquona_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "No functional issues detected in iteration 3. Main agent may proceed. Signature capture and PDF/Infoges upload still require a native build.",
+    "Optional polish (carry-over): migrate style.pointerEvents and shadow.* tokens to non-deprecated APIs to silence RN-web warnings."
+  ],
+  "critical_code_review_comments": [
+    "backend/templates_config.py: 9 templates registered (7 instalaciones + 2 revisiones); each has 'image' referencing the frontend MACHINE_IMAGES dict; osmosis/fuentes/ozono modelo checklists match the review request options exactly.",
+    "backend/server.py: GET /templates response includes 'image' field for both grouped items and full template payloads; behaviour is behind get_current_user.",
+    "frontend/src/components/ClientSearchModal.tsx: zero occurrences of 'Nuevo cliente' / add-client / client-new — the create-on-the-fly path is completely removed from the UI while POST /api/clients endpoint still exists on the backend (intentional).",
+    "frontend/app/(app)/form/[templateId].tsx: machine-image header renders when template.image is present in MACHINE_IMAGES; falls back gracefully otherwise.",
+    "frontend/src/machines.ts: base64 assets for orion, osmosis, fuentes, ozono, smartwater and blackstar are bundled locally so no network dependency for the PDF/header images."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_aquona_api.py (updated TestTemplates: 7+2 count + image field assertion; added test_new_iteration3_templates_full and test_modelo_checklist_options)"
+  ],
+  "success_rate": {"backend": "100% (40/40)", "frontend": "100% of testable web flows for iteration 3"},
+  "seed_data_creation": "None. Backend startup seeds MASTER/TECNICO users, 11 default prices and 5 demo clients (idempotent). Tests create TEST_-prefixed resources and clean up their own reports/prices.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Public URL: EXPO_PUBLIC_BACKEND_URL in /app/frontend/.env. Run: pytest /app/backend/tests/test_aquona_api.py -v (40 tests, ~5s). Credentials in /app/memory/test_credentials.md. Iteration 3 key testIDs verified: template-card-{id} on home, machine-image (form header), search-client-button, client-search-input, client-result-{id}. 'Nuevo cliente' add flow is intentionally removed from the UI — do not re-add. Integrations env keys (BC_* / INFOGES_*) remain empty by design.",
+  "rca_of_issue": "N/A — no bugs found in iteration 3. All 9 review-request feature checks pass."
+}

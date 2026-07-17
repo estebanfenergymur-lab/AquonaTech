@@ -154,5 +154,6 @@ export type Template = {
   name: string;
   subtitle: string;
   category: string;
+  image?: string;
   sections: TemplateSection[];
 };

@@ -1,7 +1,8 @@
 # AQUONA field-service form templates.
 # Field types used by the frontend renderer:
 #   text | number | textarea | date | checklist | checkbox | gasnogas
-# checklist -> options list, single-select (Revisado / Sustituido / N.A.)
+# checklist -> options list, single-select.
+# Each template has an "image" key mapping to src/machines.ts (MACHINE_IMAGES).
 
 CLIENTE_FIELDS = [
     {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
@@ -16,6 +17,60 @@ CLIENTE_FIELDS = [
 ]
 
 REV_OPTS = ["Revisado", "Sustituido", "N.A."]
+
+
+def _materials(names):
+    return [{"key": "mat_" + str(i), "label": n, "type": "checkbox"} for i, n in enumerate(names)]
+
+
+OBS = {"key": "observaciones", "label": "Observaciones", "type": "textarea"}
+
+# Client data used in the newer installation parts (short version)
+def cliente_inst(extra=None):
+    base = [
+        {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
+        {"key": "fecha", "label": "Fecha", "type": "date"},
+        {"key": "razon_social", "label": "Razón social / Nombre", "type": "text"},
+        {"key": "n_cliente", "label": "Nº Cliente", "type": "text"},
+        {"key": "n_serie", "label": "Nº serie", "type": "text"},
+        {"key": "lugar_instalacion", "label": "Lugar instalación", "type": "text"},
+        {"key": "distancia_toma", "label": "Distancia de la toma", "type": "text"},
+        {"key": "tel_movil", "label": "Teléfono", "type": "text", "keyboard": "phone"},
+    ]
+    if extra:
+        base += extra
+    return base
+
+
+OSMOSIS_MATERIALS = _materials([
+    "Ladrón corriente suco doble", "Manguera de corriente 3x1", "Alargador corriente con 3 bases",
+    "Base enchufe aérea hembra", "Clavija aérea macho", "Base enchufe superficie suco",
+    "Canaleta", "Tubería", "Latiguillos", "Adaptador grifo pared (Ud)", "Reducciones, ampliaciones",
+    "Llave de paso entrada ósmosis", "Grifo ósmosis", "Conexiones rápidas, otros",
+    "Presión de piloto flujo de agua",
+])
+
+FUENTES_MATERIALS = _materials([
+    "Ladrón corriente suco doble", "Manguera de corriente 3x1", "Alargador corriente con 3 bases",
+    "Base enchufe aérea hembra", "Clavija aérea macho", "Base enchufe superficie suco",
+    "Canaleta", "Tubería", "Latiguillos", "Adaptador grifo pared (Ud)", "Reducciones, ampliaciones",
+    "Llave de paso entrada ósmosis", "Conexiones rápidas, otros", "Presión de piloto flujo de agua",
+])
+
+OZONO_MATERIALS = _materials([
+    "Reducción 3/4 H - 1/2 M", "Latiguillos 1 1/2 H - H", "Latiguillos 1 1/2 M - H",
+    "Distribuidor doble", 'Ladrón fijo "T"', "Ladrón cable",
+])
+
+SMART_MATERIALS = _materials([
+    "Ladrón corriente suco doble", "Manguera de corriente 3x1", "Alargador corriente con 3 bases",
+    "Adaptador grifo pared (Ud)", "Base enchufe aérea hembra", "Reducción, ampliaciones",
+    "Base enchufe superficie suco", "Bridas", "Clavija aérea macho", "Latiguillos",
+])
+
+ORION_INST_MATERIALS = _materials([
+    "Latiguillos", "Reducciones", "Llaves de paso", "Bypass", "Codos", "Te's", "Desagüe", "Prefiltro",
+])
 
 ORION_REVISION_ELEMENTS = [
     {"key": "presion_red", "label": "Presión de agua de red", "type": "text", "hint": "bar", "keyboard": "decimal"},
@@ -34,31 +89,20 @@ ORION_REVISION_ELEMENTS = [
     {"key": "estanqueidad", "label": "Comprobación de estanqueidad del sistema", "type": "checklist", "options": REV_OPTS},
 ]
 
-FIRMAS_NOTE = {"key": "observaciones", "label": "Observaciones", "type": "textarea"}
-
-
-def _materials(names):
-    return [{"key": "mat_" + str(i), "label": n, "type": "checkbox"} for i, n in enumerate(names)]
-
-
 TEMPLATES = [
     # ---------------- REVISIONES ----------------
     {
-        "id": "orion_2_0",
-        "name": "ORION 2.0",
-        "subtitle": "Dispositivo Ecológico Antical",
-        "category": "revisiones",
+        "id": "orion_2_0", "name": "ORION 2.0", "subtitle": "Dispositivo Ecológico Antical",
+        "category": "revisiones", "image": "orion",
         "sections": [
             {"title": "Datos del cliente", "fields": CLIENTE_FIELDS},
             {"title": "Elementos a revisar o sustituir", "fields": ORION_REVISION_ELEMENTS},
-            {"title": "Observaciones", "fields": [FIRMAS_NOTE]},
+            {"title": "Observaciones", "fields": [OBS]},
         ],
     },
     {
-        "id": "orion_antical",
-        "name": "ORION Antical",
-        "subtitle": "Dispositivo Ecológico Contra la Cal",
-        "category": "revisiones",
+        "id": "orion_antical", "name": "ORION Antical", "subtitle": "Dispositivo Ecológico Contra la Cal",
+        "category": "revisiones", "image": "orion",
         "sections": [
             {"title": "Datos del cliente", "fields": CLIENTE_FIELDS},
             {"title": "Elementos a revisar o sustituir", "fields": [
@@ -77,19 +121,36 @@ TEMPLATES = [
                 {"key": "estado_conservacion", "label": "Estado de conservación del sistema. Recomendaciones", "type": "checklist", "options": REV_OPTS},
                 {"key": "estanqueidad", "label": "Comprobación de estanqueidad del sistema", "type": "checklist", "options": REV_OPTS},
             ]},
-            {"title": "Observaciones", "fields": [FIRMAS_NOTE]},
+            {"title": "Observaciones", "fields": [OBS]},
         ],
     },
     # ---------------- INSTALACIONES ----------------
     {
-        "id": "black_star",
-        "name": "Black Star",
-        "subtitle": "Parte de instalación · Embotelladora",
-        "category": "instalaciones",
+        "id": "orion_2_0_inst", "name": "ORION 2.0", "subtitle": "Parte de instalación · Antical",
+        "category": "instalaciones", "image": "orion",
+        "sections": [
+            {"title": "Datos del cliente", "fields": cliente_inst([
+                {"key": "presion_agua", "label": "Presión de agua", "type": "text", "keyboard": "decimal"},
+            ])},
+            {"title": "Anotaciones del servicio técnico-instalador", "fields": [
+                {"key": "regulador_temp", "label": "Regulador de temperatura", "type": "text"},
+                {"key": "tds_red", "label": "T.D.S agua red", "type": "text", "keyboard": "decimal"},
+                {"key": "tds_osmosis", "label": "T.D.S agua ósmosis", "type": "text", "keyboard": "decimal"},
+            ]},
+            {"title": "Materiales consumibles utilizados", "fields": ORION_INST_MATERIALS + [
+                {"key": "otros_materiales", "label": "Otros materiales", "type": "textarea"},
+            ]},
+            {"title": "Observaciones", "fields": [OBS]},
+        ],
+    },
+    {
+        "id": "black_star", "name": "Black Star", "subtitle": "Parte de instalación · Embotelladora",
+        "category": "instalaciones", "image": "blackstar",
         "sections": [
             {"title": "Datos del cliente", "fields": [
                 {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
                 {"key": "fecha", "label": "Fecha", "type": "date"},
+                {"key": "razon_social", "label": "Razón social / Nombre", "type": "text"},
                 {"key": "n_cliente", "label": "Nº Cliente", "type": "text"},
                 {"key": "n_serie_embotelladora", "label": "Nº serie embotelladora", "type": "text"},
                 {"key": "n_serie_osmosis", "label": "Nº serie ósmosis", "type": "text"},
@@ -117,48 +178,38 @@ TEMPLATES = [
                 {"key": "idioma", "label": "Idioma", "type": "text"},
                 {"key": "volumen", "label": "Volumen", "type": "text"},
             ]},
-            {"title": "Observaciones", "fields": [FIRMAS_NOTE]},
+            {"title": "Observaciones", "fields": [OBS]},
         ],
     },
     {
-        "id": "fuentes",
-        "name": "Fuentes",
-        "subtitle": "Rialta / Pacific / Marea",
-        "category": "instalaciones",
+        "id": "osmosis", "name": "Ósmosis", "subtitle": "RIO · Rainbow · Vyrta",
+        "category": "instalaciones", "image": "osmosis",
         "sections": [
-            {"title": "Datos del cliente", "fields": [
-                {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
-                {"key": "fecha", "label": "Fecha", "type": "date"},
-                {"key": "n_cliente", "label": "Nº Cliente", "type": "text"},
-                {"key": "n_serie", "label": "Nº serie", "type": "text"},
-                {"key": "modelo", "label": "Modelo (Rialta / Pacific / Marea / XS)", "type": "text"},
-                {"key": "lugar_instalacion", "label": "Lugar instalación", "type": "text"},
-                {"key": "distancia_toma", "label": "Distancia de la toma", "type": "text"},
-                {"key": "presion_agua", "label": "Presión de agua", "type": "text", "keyboard": "decimal"},
-            ]},
+            {"title": "Datos del cliente", "fields": cliente_inst([
+                {"key": "modelo", "label": "Modelo", "type": "checklist", "options": ["RIO", "Rainbow", "Vyrta"]},
+                {"key": "color", "label": "Color (Rainbow)", "type": "text"},
+                {"key": "grifo_encimera", "label": "Grifo en encimera o fregadero", "type": "checkbox"},
+                {"key": "grifo_3_vias", "label": "Grifo de 3 vías", "type": "checkbox"},
+            ])},
             {"title": "Anotaciones del servicio técnico-instalador", "fields": [
-                {"key": "depurador_bomba", "label": "Depurador con bomba o sin", "type": "text"},
+                {"key": "presion_agua", "label": "Presión de agua", "type": "text", "keyboard": "decimal"},
                 {"key": "tds_red", "label": "T.D.S agua red", "type": "text", "keyboard": "decimal"},
                 {"key": "tds_osmosis", "label": "T.D.S agua ósmosis", "type": "text", "keyboard": "decimal"},
             ]},
-            {"title": "Materiales consumibles utilizados", "fields": _materials([
-                "Ladrón corriente suco doble", "Manguera de corriente 3x1", "Alargador corriente con 3 bases",
-                "Base enchufe aérea hembra", "Clavija aérea macho", "Base enchufe superficie suco",
-                "Canaleta", "Tubería", "Latiguillos", "Adaptador grifo pared (Ud)", "Reducciones, ampliaciones",
-                "Llave de paso entrada ósmosis", "Conexiones rápidas, otros", "Presión de piloto flujo de agua",
-            ]) + [{"key": "otros_materiales", "label": "Otros materiales", "type": "textarea"}]},
-            {"title": "Observaciones", "fields": [FIRMAS_NOTE]},
+            {"title": "Materiales consumibles utilizados", "fields": OSMOSIS_MATERIALS + [
+                {"key": "otros_materiales", "label": "Otros materiales", "type": "textarea"},
+            ]},
+            {"title": "Observaciones", "fields": [OBS]},
         ],
     },
     {
-        "id": "oslo",
-        "name": "OSLO Ósmosis",
-        "subtitle": "Parte de instalación · Ósmosis",
-        "category": "instalaciones",
+        "id": "oslo", "name": "OSLO Ósmosis", "subtitle": "Parte de instalación · Ósmosis",
+        "category": "instalaciones", "image": "osmosis",
         "sections": [
             {"title": "Datos del cliente", "fields": [
                 {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
                 {"key": "fecha", "label": "Fecha", "type": "date"},
+                {"key": "razon_social", "label": "Razón social / Nombre", "type": "text"},
                 {"key": "n_cliente", "label": "Nº Cliente", "type": "text"},
                 {"key": "n_serie", "label": "Nº serie", "type": "text"},
                 {"key": "lugar_instalacion", "label": "Lugar instalación", "type": "text"},
@@ -171,14 +222,82 @@ TEMPLATES = [
                 {"key": "tds_red", "label": "T.D.S agua red", "type": "text", "keyboard": "decimal"},
                 {"key": "tds_osmosis", "label": "T.D.S agua ósmosis", "type": "text", "keyboard": "decimal"},
             ]},
-            {"title": "Materiales consumibles utilizados", "fields": _materials([
-                "Ladrón corriente suco doble", "Manguera de corriente 3x1", "Alargador corriente con 3 bases",
-                "Base enchufe aérea hembra", "Clavija aérea macho", "Base enchufe superficie suco",
-                "Canaleta", "Tubería", "Latiguillos", "Adaptador grifo pared (Ud)", "Reducciones, ampliaciones",
-                "Llave de paso entrada ósmosis", "Grifo ósmosis", "Conexiones rápidas, otros",
-                "Presión de piloto flujo de agua",
-            ]) + [{"key": "otros_materiales", "label": "Otros materiales", "type": "textarea"}]},
-            {"title": "Observaciones", "fields": [FIRMAS_NOTE]},
+            {"title": "Materiales consumibles utilizados", "fields": OSMOSIS_MATERIALS + [
+                {"key": "otros_materiales", "label": "Otros materiales", "type": "textarea"},
+            ]},
+            {"title": "Observaciones", "fields": [OBS]},
+        ],
+    },
+    {
+        "id": "fuentes", "name": "Fuentes", "subtitle": "Rialta · Pacific · Marea",
+        "category": "instalaciones", "image": "fuentes",
+        "sections": [
+            {"title": "Datos del cliente", "fields": [
+                {"key": "modelo", "label": "Modelo", "type": "checklist", "options": ["Rialta", "Pacific", "Marea"]},
+                {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
+                {"key": "fecha", "label": "Fecha", "type": "date"},
+                {"key": "razon_social", "label": "Razón social / Nombre", "type": "text"},
+                {"key": "n_cliente", "label": "Nº Cliente", "type": "text"},
+                {"key": "n_serie", "label": "Nº serie", "type": "text"},
+                {"key": "distancia_toma", "label": "Distancia de la toma", "type": "text"},
+            ]},
+            {"title": "Anotaciones del servicio técnico-instalador", "fields": [
+                {"key": "presion_agua", "label": "Presión de agua", "type": "text", "keyboard": "decimal"},
+                {"key": "tds_red", "label": "T.D.S agua red", "type": "text", "keyboard": "decimal"},
+                {"key": "tds_osmosis", "label": "T.D.S agua ósmosis", "type": "text", "keyboard": "decimal"},
+            ]},
+            {"title": "Materiales consumibles utilizados", "fields": FUENTES_MATERIALS + [
+                {"key": "otros_materiales", "label": "Otros materiales", "type": "textarea"},
+            ]},
+            {"title": "Observaciones", "fields": [OBS]},
+        ],
+    },
+    {
+        "id": "smart_water", "name": "Smart Water", "subtitle": "Parte de instalación",
+        "category": "instalaciones", "image": "smartwater",
+        "sections": [
+            {"title": "Datos del cliente", "fields": [
+                {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
+                {"key": "fecha", "label": "Fecha", "type": "date"},
+                {"key": "razon_social", "label": "Razón social / Nombre", "type": "text"},
+                {"key": "n_cliente", "label": "Nº Cliente", "type": "text"},
+                {"key": "n_serie", "label": "Nº serie", "type": "text"},
+                {"key": "lugar_instalacion", "label": "Lugar instalación", "type": "text"},
+            ]},
+            {"title": "Anotaciones del servicio técnico-instalador", "fields": [
+                {"key": "presion_agua", "label": "Presión de agua", "type": "text", "keyboard": "decimal"},
+                {"key": "superficie", "label": "Superficie", "type": "text"},
+                {"key": "dureza_agua", "label": "Dureza del agua", "type": "text"},
+                {"key": "material_tuberias", "label": "Material tuberías", "type": "text"},
+                {"key": "diametro_tuberia", "label": "Diámetro tubería", "type": "text"},
+                {"key": "abrazaderas", "label": "Abrazaderas", "type": "checklist", "options": ["15", "18", "22"]},
+            ]},
+            {"title": "Materiales utilizados", "fields": SMART_MATERIALS + [
+                {"key": "otros_materiales", "label": "Otros materiales", "type": "textarea"},
+            ]},
+            {"title": "Observaciones", "fields": [OBS]},
+        ],
+    },
+    {
+        "id": "ozono", "name": "Ozono", "subtitle": "EcofrogPro · Dual Clean · Industrial",
+        "category": "instalaciones", "image": "ozono",
+        "sections": [
+            {"title": "Datos del cliente", "fields": [
+                {"key": "modelo", "label": "Modelo", "type": "checklist", "options": ["EcofrogPro", "Dual Clean 2.0", "Ecofrog Industrial"]},
+                {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
+                {"key": "fecha", "label": "Fecha", "type": "date"},
+                {"key": "razon_social", "label": "Razón social / Nombre", "type": "text"},
+                {"key": "n_cliente", "label": "Nº Cliente", "type": "text"},
+                {"key": "direccion", "label": "Dirección instalación", "type": "text"},
+            ]},
+            {"title": "Anotaciones del servicio técnico-instalador", "fields": [
+                {"key": "n_serie", "label": "Nº de serie", "type": "text"},
+                {"key": "nivel_redox", "label": 'Nivel Redox "Mv"', "type": "text", "keyboard": "decimal"},
+            ]},
+            {"title": "Materiales utilizados", "fields": OZONO_MATERIALS + [
+                {"key": "otros_materiales", "label": "Otros materiales", "type": "textarea"},
+            ]},
+            {"title": "Observaciones", "fields": [OBS]},
         ],
     },
 ]

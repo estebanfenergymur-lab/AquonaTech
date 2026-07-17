@@ -72,10 +72,52 @@ class TestTemplates:
         assert r.status_code == 200
         data = r.json()
         assert "instalaciones" in data and "revisiones" in data
-        total = len(data["instalaciones"]) + len(data["revisiones"])
-        assert total == 5, f"expected 5 templates got {total}"
+        # Iteration 3: 7 instalaciones + 2 revisiones
+        assert len(data["instalaciones"]) == 7, f"expected 7 instalaciones got {len(data['instalaciones'])}"
+        assert len(data["revisiones"]) == 2, f"expected 2 revisiones got {len(data['revisiones'])}"
         ids = {t["id"] for t in data["instalaciones"] + data["revisiones"]}
-        assert {"orion_2_0", "orion_antical", "black_star", "fuentes", "oslo"}.issubset(ids)
+        expected = {"orion_2_0", "orion_antical", "orion_2_0_inst", "black_star",
+                    "osmosis", "oslo", "fuentes", "smart_water", "ozono"}
+        assert expected == ids, f"missing/unexpected ids: got {ids}"
+        # Each template exposes a non-null 'image' key
+        for t in data["instalaciones"] + data["revisiones"]:
+            assert t.get("image"), f"template {t['id']} has no image"
+
+    def test_new_iteration3_templates_full(self, s, tech_token):
+        expected_images = {
+            "orion_2_0_inst": "orion",
+            "osmosis": "osmosis",
+            "fuentes": "fuentes",
+            "smart_water": "smartwater",
+            "ozono": "ozono",
+        }
+        for tid, img in expected_images.items():
+            r = s.get(f"{API}/templates/{tid}", headers=h(tech_token), timeout=15)
+            assert r.status_code == 200, f"{tid}: {r.status_code} {r.text}"
+            t = r.json()
+            assert t["id"] == tid
+            assert t.get("image") == img, f"{tid} image={t.get('image')} expected {img}"
+            assert isinstance(t.get("sections"), list) and len(t["sections"]) >= 2
+            for sec in t["sections"]:
+                assert isinstance(sec.get("fields"), list) and len(sec["fields"]) >= 1
+
+    def test_modelo_checklist_options(self, s, tech_token):
+        expected = {
+            "osmosis": ["RIO", "Rainbow", "Vyrta"],
+            "fuentes": ["Rialta", "Pacific", "Marea"],
+            "ozono": ["EcofrogPro", "Dual Clean 2.0", "Ecofrog Industrial"],
+        }
+        for tid, opts in expected.items():
+            t = s.get(f"{API}/templates/{tid}", headers=h(tech_token), timeout=15).json()
+            modelo_field = None
+            for sec in t["sections"]:
+                for f in sec["fields"]:
+                    if f.get("key") == "modelo":
+                        modelo_field = f
+                        break
+            assert modelo_field is not None, f"{tid} has no 'modelo' field"
+            assert modelo_field["type"] == "checklist"
+            assert modelo_field["options"] == opts, f"{tid} modelo options={modelo_field['options']}"
 
     def test_get_template_orion(self, s, tech_token):
         r = s.get(f"{API}/templates/orion_2_0", headers=h(tech_token), timeout=15)
