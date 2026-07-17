@@ -44,6 +44,15 @@ App corporativa móvil para técnicos de AQUONA (tratamiento de agua) para reali
 - Validado: 40/40 tests backend + flujos frontend (testing agent, sin bugs).
 
 ## Credenciales pendientes (usuario)
+
+### Iteración 4 (2026-06)
+- Nuevo apartado "Revisión Ecofrog" (categoría `ecofrog`) que replica el informe de la app Ecochek para equipos de ozono Ecofrog: template `ecofrog_revision` con Datos generales (marca/modelo EcofrogPro/Dual Clean 2.0/Ecofrog Industrial), Estado y mediciones (Nivel Redox, accesibilidad), Operaciones de mantenimiento (8 tareas Realizada/No/N.A.), Incidencias, Recomendaciones, Estado final (Operativo/Con observaciones/Requiere intervención/Fuera de garantía). Reutiliza motor completo: cliente, fotos, precios/repuestos, firma y PDF.
+- Home pasa a 3 secciones desplegables: Instalaciones, Revisiones, Revisión Ecofrog. Agrupación de /api/templates dinámica.
+- Confirmada la imagen del dispositivo embebida en el PDF (machineHtml en src/pdf.ts).
+- Intranet Siglhogar accesible in-app vía WebView (`/(app)/intranet`); botón "Subir a intranet Siglhogar" en cada informe.
+- Validado: 42/42 tests backend + flujos frontend (testing agent, sin bugs).
+
+## Credenciales pendientes (usuario)
 - Business Central (SaaS): Tenant ID, Client ID, Client Secret, API base URL, Company ID → panel de Secrets tras desplegar.
 - Infoges-c / Intranet Siglhogar: `https://siglhogar.net/intranet.php` es una INTRANET WEB (PHP, login usuario/clave por AJAX), NO una API REST. Solución actual: WebView in-app (`/(app)/intranet`) para que el técnico inicie sesión y suba el PDF manualmente. Para subida automática se necesita que su IT proporcione un endpoint REST (URL + método + campos + auth); el adaptador `integrations.infoges_upload` ya está listo para activarse vía env INFOGES_*.
 - Business Central: Tenant ID, Client ID, Client Secret, API base URL (env de producción), Company ID (rellenar en .env / panel de Secrets tras desplegar).
