@@ -16,9 +16,14 @@ import jwt
 from templates_config import TEMPLATES, DEFAULT_PRICES, DEFAULT_ECOFROG_TASKS
 import integrations
 import copy
+from emergentintegrations.llm.chat import LlmChat, UserMessage
+
+AI_MODEL = ("openai", "gpt-4o")
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
+
+EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -496,6 +501,92 @@ async def send_report_infoges(report_id: str, req: InfogesUpload, user: dict = D
 @api_router.get("/")
 async def root():
     return {"message": "AQUONA Field Service API"}
+
+
+# ---------------- AI (OpenAI gpt-4o via Emergent key) ----------------
+async def _llm(system: str, prompt: str, session_id: str) -> str:
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=400, detail="IA no configurada (falta EMERGENT_LLM_KEY)")
+    chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=session_id, system_message=system).with_model(*AI_MODEL)
+    try:
+        return await chat.send_message(UserMessage(text=prompt))
+    except Exception as e:
+        logger.error(f"LLM error: {e}")
+        raise HTTPException(status_code=502, detail="Error del servicio de IA")
+
+
+def _report_context(body: dict) -> str:
+    lines = [f"Tipo: {body.get('category')} · Plantilla: {body.get('template_name')}"]
+    for k, v in (body.get("values") or {}).items():
+        if v not in (None, "", []):
+            lines.append(f"- {k}: {v}")
+    items = body.get("line_items") or []
+    if items:
+        lines.append("Conceptos/materiales: " + ", ".join(f"{i.get('name')} x{i.get('qty')}" for i in items))
+    return "\n".join(lines)
+
+
+class ChatMessageIn(BaseModel):
+    session_id: str
+    message: str
+
+
+@api_router.post("/ai/chat")
+async def ai_chat(req: ChatMessageIn, user: dict = Depends(get_current_user)):
+    session = f"{user['id']}:{req.session_id}"
+    history = await db.ai_messages.find({"session": session}).sort("ts", 1).to_list(20)
+    convo = "\n".join(f"{m['role']}: {m['content']}" for m in history[-10:])
+    system = ("Eres un asistente técnico experto de AQUONA (tratamiento de agua: ósmosis, "
+              "descalcificadores ORION, ozono Ecofrog, fuentes, embotelladoras). Responde en español, "
+              "de forma breve, práctica y profesional, orientado a técnicos de campo. Si no estás seguro, dilo.")
+    prompt = (f"Conversación previa:\n{convo}\n\n" if convo else "") + f"Pregunta del técnico: {req.message}"
+    reply = await _llm(system, prompt, session)
+    now = now_iso()
+    await db.ai_messages.insert_one({"session": session, "role": "user", "content": req.message, "ts": now})
+    await db.ai_messages.insert_one({"session": session, "role": "assistant", "content": reply, "ts": now_iso()})
+    return {"reply": reply}
+
+
+@api_router.get("/ai/chat/{session_id}")
+async def ai_chat_history(session_id: str, user: dict = Depends(get_current_user)):
+    session = f"{user['id']}:{session_id}"
+    msgs = await db.ai_messages.find({"session": session}).sort("ts", 1).to_list(200)
+    return [{"role": m["role"], "content": m["content"]} for m in msgs]
+
+
+class GenerateIn(BaseModel):
+    kind: str  # e.g. "Observaciones" | "Recomendaciones al cliente"
+    template_name: str = ""
+    category: str = ""
+    values: Dict[str, Any] = {}
+    line_items: List[Dict[str, Any]] = []
+
+
+@api_router.post("/ai/generate-text")
+async def ai_generate_text(req: GenerateIn, user: dict = Depends(get_current_user)):
+    system = ("Eres un técnico de AQUONA redactando un parte de servicio. Escribe en español, en un tono "
+              "profesional y claro, sin inventar datos que no aparezcan. Devuelve solo el texto pedido, sin encabezados.")
+    prompt = (f"A partir de estos datos del parte, redacta el apartado '{req.kind}' "
+              f"(2-4 frases, conciso):\n\n{_report_context(req.dict())}")
+    text = await _llm(system, prompt, f"gen:{user['id']}")
+    return {"text": text.strip()}
+
+
+class SummaryIn(BaseModel):
+    template_name: str = ""
+    category: str = ""
+    values: Dict[str, Any] = {}
+    line_items: List[Dict[str, Any]] = []
+    total: float = 0
+
+
+@api_router.post("/ai/summary")
+async def ai_summary(req: SummaryIn, user: dict = Depends(get_current_user)):
+    system = ("Eres un técnico de AQUONA. Resume el parte de servicio en español de forma breve y profesional "
+              "para el cliente (3-5 frases). No inventes datos.")
+    prompt = f"Resume este parte (total: {req.total} €):\n\n{_report_context(req.dict())}"
+    summary = await _llm(system, prompt, f"sum:{user['id']}")
+    return {"summary": summary.strip()}
 
 
 app.include_router(api_router)

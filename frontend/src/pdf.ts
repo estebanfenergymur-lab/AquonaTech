@@ -87,6 +87,11 @@ export function buildReportHtml(opts: {
     ? `<div class="machine"><img src="${machineImg}" class="machine-img"/></div>`
     : "";
 
+  const resumenHtml = values.resumen_ia
+    ? `<div class="section"><div class="section-title">Resumen</div>
+        <div style="font-size:12px;color:#0F2438;line-height:1.5;">${esc(values.resumen_ia)}</div></div>`
+    : "";
+
   const clientMetaHtml = values.tipo_pago
     ? `<div class="section"><div class="section-title">Tipo de cliente</div>
         <table class="fields"><tr><td class="k">Forma de pago</td><td class="v">${
@@ -142,6 +147,7 @@ export function buildReportHtml(opts: {
     ${machineHtml}
     ${sectionsHtml}
     ${clientMetaHtml}
+    ${resumenHtml}
     ${equipmentHtml}
     ${pricingHtml}
     ${photosHtml}

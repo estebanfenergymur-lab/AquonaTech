@@ -39,7 +39,29 @@ export default function Summary() {
   const [techSig, setTechSig] = useState<string | null>(null);
   const [equipmentPhoto, setEquipmentPhoto] = useState<string[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [aiSummary, setAiSummary] = useState("");
+  const [genSum, setGenSum] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const generateSummary = async () => {
+    if (!template) return;
+    setGenSum(true);
+    try {
+      const res = await api.aiSummary({
+        template_name: template.name,
+        category: template.category,
+        values,
+        line_items: items.map((i) => ({ name: i.name, qty: i.qty })),
+        total: subtotal,
+      });
+      setAiSummary(res.summary);
+      toast.show("Resumen generado", "success");
+    } catch (e: any) {
+      toast.show(e.message || "Error al generar resumen", "error");
+    } finally {
+      setGenSum(false);
+    }
+  };
 
   useEffect(() => {
     if (!template) {
@@ -79,11 +101,12 @@ export default function Summary() {
     if (!template) return;
     setSaving(true);
     try {
+      const finalValues = aiSummary ? { ...values, resumen_ia: aiSummary } : values;
       const body = {
         template_id: template.id,
         template_name: template.name,
         category: template.category,
-        values,
+        values: finalValues,
         line_items: items.map((i) => ({
           name: i.name,
           price: i.price,
@@ -102,7 +125,7 @@ export default function Summary() {
       if (exportPdf) {
         const html = buildReportHtml({
           template,
-          values,
+          values: finalValues,
           lineItems: items,
           clientName,
           clientSignature: clientSig,
@@ -202,6 +225,39 @@ export default function Summary() {
                 </AppText>
               </View>
             </View>
+          )}
+        </Card>
+
+        {/* AI summary */}
+        <Card style={{ marginBottom: spacing.lg }}>
+          <View style={styles.cardHead}>
+            <AppText weight="displaySemiBold" size={16} color={colors.onSurface}>
+              Resumen con IA
+            </AppText>
+            <Pressable testID="ai-summary-button" onPress={generateSummary} disabled={genSum} style={styles.addBtn}>
+              {genSum ? (
+                <ActivityIndicator size="small" color={colors.white} />
+              ) : (
+                <Ionicons name="sparkles" size={16} color={colors.white} />
+              )}
+              <AppText weight="semibold" size={13} color={colors.white}>
+                Generar
+              </AppText>
+            </Pressable>
+          </View>
+          {aiSummary ? (
+            <TextField
+              testID="ai-summary-text"
+              value={aiSummary}
+              onChangeText={setAiSummary}
+              multiline
+              numberOfLines={5}
+              style={{ minHeight: 110, paddingTop: spacing.md, textAlignVertical: "top", marginTop: spacing.md, marginBottom: 0 }}
+            />
+          ) : (
+            <AppText size={13} color={colors.muted} style={{ marginTop: spacing.sm }}>
+              Genera un resumen profesional del parte para incluirlo en el PDF. Podrás editarlo.
+            </AppText>
           )}
         </Card>
 

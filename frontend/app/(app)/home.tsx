@@ -198,6 +198,16 @@ export default function Home() {
               Ayuda
             </AppText>
           </Pressable>
+          <Pressable
+            testID="assistant-shortcut"
+            style={styles.quick}
+            onPress={() => router.push("/(app)/assistant")}
+          >
+            <Ionicons name="sparkles-outline" size={22} color={colors.gold} />
+            <AppText weight="medium" size={13} color={colors.onSurface}>
+              Asistente
+            </AppText>
+          </Pressable>
           {isMaster && (
             <Pressable
               testID="prices-shortcut"

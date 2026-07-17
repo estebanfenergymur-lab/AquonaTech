@@ -27,10 +27,14 @@ function Field({
   field,
   value,
   onChange,
+  onGenerate,
+  generating,
 }: {
   field: TemplateField;
   value: any;
   onChange: (v: any) => void;
+  onGenerate?: (field: TemplateField) => void;
+  generating?: boolean;
 }) {
   if (field.type === "checklist") {
     return (
@@ -112,15 +116,51 @@ function Field({
     );
   }
 
+  if (field.type === "textarea") {
+    return (
+      <View style={{ marginBottom: spacing.lg }}>
+        <View style={styles.textareaHead}>
+          <AppText weight="medium" size={13} color={colors.onSurfaceSecondary}>
+            {field.label}
+          </AppText>
+          {onGenerate ? (
+            <Pressable
+              testID={`ai-generate-${field.key}`}
+              onPress={() => onGenerate(field)}
+              disabled={generating}
+              style={styles.aiBtn}
+              hitSlop={6}
+            >
+              {generating ? (
+                <ActivityIndicator size="small" color={colors.brand} />
+              ) : (
+                <Ionicons name="sparkles" size={14} color={colors.brand} />
+              )}
+              <AppText weight="semibold" size={12} color={colors.brand}>
+                Generar con IA
+              </AppText>
+            </Pressable>
+          ) : null}
+        </View>
+        <TextField
+          hint={field.hint}
+          value={value ?? ""}
+          onChangeText={onChange}
+          multiline
+          numberOfLines={4}
+          style={{ minHeight: 96, paddingTop: spacing.md, textAlignVertical: "top", marginBottom: 0 }}
+        />
+      </View>
+    );
+  }
+
   return (
     <TextField
       label={field.label}
       hint={field.hint}
       value={value ?? ""}
       onChangeText={onChange}
-      multiline={field.type === "textarea"}
-      numberOfLines={field.type === "textarea" ? 4 : 1}
-      style={field.type === "textarea" ? { minHeight: 96, paddingTop: spacing.md, textAlignVertical: "top" } : undefined}
+      multiline={false}
       keyboardType={keyboardType(field)}
       placeholder={field.type === "date" ? "dd/mm/aaaa" : undefined}
     />
@@ -156,6 +196,27 @@ export default function FormScreen() {
   }, [templateId]);
 
   const setVal = (k: string, v: any) => setLocal((prev) => ({ ...prev, [k]: v }));
+  const [genKey, setGenKey] = useState<string | null>(null);
+
+  const onGenerate = async (field: TemplateField) => {
+    if (!template) return;
+    setGenKey(field.key);
+    try {
+      const res = await api.aiGenerateText({
+        kind: field.label,
+        template_name: template.name,
+        category: template.category,
+        values,
+        line_items: [],
+      });
+      setVal(field.key, res.text);
+      toast.show("Texto generado con IA", "success");
+    } catch (e: any) {
+      toast.show(e.message || "Error al generar", "error");
+    } finally {
+      setGenKey(null);
+    }
+  };
 
   const onSelectClient = (c: Client) => {
     setLocal((prev) => ({
@@ -256,7 +317,14 @@ export default function FormScreen() {
             </View>
             <View style={styles.sectionBody}>
               {sec.fields.map((f) => (
-                <Field key={f.key} field={f} value={values[f.key]} onChange={(v) => setVal(f.key, v)} />
+                <Field
+                  key={f.key}
+                  field={f}
+                  value={values[f.key]}
+                  onChange={(v) => setVal(f.key, v)}
+                  onGenerate={f.type === "textarea" ? onGenerate : undefined}
+                  generating={genKey === f.key}
+                />
               ))}
             </View>
           </View>
@@ -324,6 +392,8 @@ const styles = StyleSheet.create({
     ...shadow.soft,
   },
   checklistRow: { marginBottom: spacing.lg },
+  textareaHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.xs },
+  aiBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.brandSoft, paddingHorizontal: spacing.sm, paddingVertical: 5, borderRadius: radius.pill },
   checklistLabel: { marginBottom: spacing.sm },
   optRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
   opt: {

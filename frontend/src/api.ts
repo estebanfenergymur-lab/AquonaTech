@@ -107,6 +107,22 @@ export const api = {
     const res = await fetch(`${API}/resources/${id}`, { method: "DELETE", headers: await authHeaders() });
     return handle(res);
   },
+  async aiChat(session_id: string, message: string) {
+    const res = await fetch(`${API}/ai/chat`, { method: "POST", headers: await authHeaders(), body: JSON.stringify({ session_id, message }) });
+    return handle(res);
+  },
+  async aiChatHistory(session_id: string) {
+    const res = await fetch(`${API}/ai/chat/${session_id}`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async aiGenerateText(body: any) {
+    const res = await fetch(`${API}/ai/generate-text`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async aiSummary(body: any) {
+    const res = await fetch(`${API}/ai/summary`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
   async getTemplates() {
     const res = await fetch(`${API}/templates`, { headers: await authHeaders() });
     return handle(res);
