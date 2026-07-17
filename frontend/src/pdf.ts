@@ -81,6 +81,13 @@ export function buildReportHtml(opts: {
         <div class="gallery">${photos.map((p) => `<img src="${p}" class="gal-img"/>`).join("")}</div></div>`
     : "";
 
+  const clientMetaHtml = values.tipo_pago
+    ? `<div class="section"><div class="section-title">Tipo de cliente</div>
+        <table class="fields"><tr><td class="k">Forma de pago</td><td class="v">${
+          values.tipo_pago === "financiado" ? "Financiado" : "Contado"
+        }</td></tr></table></div>`
+    : "";
+
   return `<!DOCTYPE html><html><head><meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <style>
@@ -125,6 +132,7 @@ export function buildReportHtml(opts: {
       </div>
     </div>
     ${sectionsHtml}
+    ${clientMetaHtml}
     ${equipmentHtml}
     ${pricingHtml}
     ${photosHtml}
@@ -147,4 +155,9 @@ export async function exportReportPdf(html: string) {
   if (canShare) {
     await Sharing.shareAsync(uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf" });
   }
+}
+
+export async function getReportPdfBase64(html: string): Promise<string> {
+  const res = await Print.printToFileAsync({ html, base64: true });
+  return res.base64 || "";
 }

@@ -256,3 +256,128 @@ class TestReports:
     def test_master_delete_own(self, s, master_token):
         r = s.delete(f"{API}/reports/{TestReports._master_report_id}", headers=h(master_token), timeout=15)
         assert r.status_code == 200
+
+
+
+# ---------- Integrations status (iteration 2) ----------
+class TestIntegrationsStatus:
+    def test_status_unconfigured(self, s, tech_token):
+        r = s.get(f"{API}/integrations/status", headers=h(tech_token), timeout=15)
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert data.get("business_central") is False
+        assert data.get("infoges") is False
+
+    def test_status_requires_auth(self, s):
+        r = s.get(f"{API}/integrations/status", timeout=15)
+        assert r.status_code in (401, 403)
+
+
+# ---------- Clients (iteration 2) ----------
+class TestClients:
+    def test_list_seeded(self, s, tech_token):
+        r = s.get(f"{API}/clients", headers=h(tech_token), timeout=15)
+        assert r.status_code == 200
+        clients = r.json()
+        assert isinstance(clients, list) and len(clients) >= 5
+        # All demo clients tagged source=local
+        for c in clients:
+            assert c["source"] == "local"
+
+    def test_search_by_name_gar(self, s, tech_token):
+        r = s.get(f"{API}/clients", headers=h(tech_token), params={"q": "gar"}, timeout=15)
+        assert r.status_code == 200
+        res = r.json()
+        assert any("García" in c.get("apellido", "") or c.get("nombre") == "María" for c in res), res
+
+    def test_search_by_n_cliente(self, s, tech_token):
+        r = s.get(f"{API}/clients", headers=h(tech_token), params={"q": "CLI-1002"}, timeout=15)
+        assert r.status_code == 200
+        res = r.json()
+        assert len(res) == 1 and res[0]["nombre"] == "Juan"
+        assert res[0]["n_cliente"] == "CLI-1002"
+
+    def test_search_by_n_contrato(self, s, tech_token):
+        r = s.get(f"{API}/clients", headers=h(tech_token), params={"q": "CT-2047"}, timeout=15)
+        assert r.status_code == 200
+        res = r.json()
+        assert len(res) == 1 and res[0]["nombre"] == "Lucía"
+        assert res[0]["n_contrato"] == "CT-2047"
+
+    def test_create_local_client(self, s, tech_token):
+        import uuid as _u
+        payload = {
+            "nombre": "TEST",
+            "apellido": f"Cliente-{_u.uuid4().hex[:6]}",
+            "poblacion": "Madrid",
+            "direccion": "C/ Test 1",
+            "telefono": "600000000",
+            "tipo": "financiado",
+            "n_cliente": f"TEST-{_u.uuid4().hex[:6]}",
+            "n_contrato": f"CT-TEST-{_u.uuid4().hex[:6]}",
+        }
+        r = s.post(f"{API}/clients", headers=h(tech_token), json=payload, timeout=15)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["source"] == "local"
+        assert d["tipo"] == "financiado"
+        assert d["n_cliente"] == payload["n_cliente"]
+        # Verify GET persistence via search
+        r2 = s.get(f"{API}/clients", headers=h(tech_token), params={"q": payload["n_cliente"]}, timeout=15)
+        assert r2.status_code == 200
+        assert any(c["id"] == d["id"] for c in r2.json())
+
+
+# ---------- Reports w/ photos + Infoges (iteration 2) ----------
+class TestReportsPhotosInfoges:
+    _report_id = None
+
+    def test_create_report_with_photos(self, s, tech_token):
+        tiny_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUAAACnej3aAAAAAXRSTlMAQObYZgAAAApJREFUCNdjYAAAAAIAAeIhvDMAAAAASUVORK5CYII="
+        payload = {
+            "template_id": "oslo",
+            "template_name": "OSLO",
+            "category": "instalaciones",
+            "values": {"n_contrato": "CT-2047"},
+            "line_items": [{"name": "Instalación", "price": 100.0, "qty": 1, "total": 100.0}],
+            "subtotal": 100.0,
+            "total": 100.0,
+            "client_name": "TEST Cliente",
+            "equipment_photo": f"data:image/png;base64,{tiny_b64}",
+            "photos": [f"data:image/png;base64,{tiny_b64}", f"data:image/png;base64,{tiny_b64}"],
+        }
+        r = s.post(f"{API}/reports", headers=h(tech_token), json=payload, timeout=15)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["equipment_photo"] and d["equipment_photo"].startswith("data:image/png;base64,")
+        assert isinstance(d["photos"], list) and len(d["photos"]) == 2
+        TestReportsPhotosInfoges._report_id = d["id"]
+
+    def test_list_reports_returns_photos(self, s, tech_token):
+        r = s.get(f"{API}/reports", headers=h(tech_token), timeout=15)
+        assert r.status_code == 200
+        got = [rep for rep in r.json() if rep["id"] == TestReportsPhotosInfoges._report_id]
+        assert got, "report just created not found in list"
+        rep = got[0]
+        assert rep.get("equipment_photo")
+        assert isinstance(rep.get("photos"), list) and len(rep["photos"]) == 2
+
+    def test_send_infoges_unconfigured_returns_400(self, s, tech_token):
+        rid = TestReportsPhotosInfoges._report_id
+        assert rid, "no report id available"
+        body = {"pdf_base64": "JVBERi0=", "username": "x", "password": "y"}
+        r = s.post(f"{API}/reports/{rid}/send-infoges", headers=h(tech_token), json=body, timeout=15)
+        assert r.status_code == 400, r.text
+        detail = r.json().get("detail", "")
+        assert "Infoges" in detail and "configurado" in detail.lower(), detail
+
+    def test_send_infoges_unknown_report_returns_404(self, s, tech_token):
+        body = {"pdf_base64": "JVBERi0=", "username": "x", "password": "y"}
+        r = s.post(f"{API}/reports/does-not-exist-id/send-infoges", headers=h(tech_token), json=body, timeout=15)
+        assert r.status_code == 404, r.text
+
+    def test_cleanup_report(self, s, tech_token):
+        rid = TestReportsPhotosInfoges._report_id
+        if rid:
+            r = s.delete(f"{API}/reports/{rid}", headers=h(tech_token), timeout=15)
+            assert r.status_code == 200

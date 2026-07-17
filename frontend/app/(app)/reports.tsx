@@ -1,15 +1,17 @@
 import React, { useCallback, useState } from "react";
-import { View, StyleSheet, Pressable, ActivityIndicator, FlatList, RefreshControl } from "react-native";
+import { View, StyleSheet, Pressable, ActivityIndicator, FlatList, RefreshControl, Modal } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
+import { storage } from "@/src/utils/storage";
 import { colors, spacing, radius, fonts, shadow } from "@/src/theme";
-import { AppText } from "@/src/components/ui";
+import { AppText, Button, TextField } from "@/src/components/ui";
 import { api } from "@/src/api";
 import { useAuth } from "@/src/context/AuthContext";
 import { useToast } from "@/src/components/Toast";
-import { buildReportHtml, exportReportPdf } from "@/src/pdf";
+import { buildReportHtml, exportReportPdf, getReportPdfBase64 } from "@/src/pdf";
 
 const euro = (n: number) => `${n.toFixed(2)} €`;
 
@@ -21,10 +23,20 @@ export default function Reports() {
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [infogesOn, setInfogesOn] = useState(false);
+  const [credModal, setCredModal] = useState(false);
+  const [credUser, setCredUser] = useState("");
+  const [credPass, setCredPass] = useState("");
+  const [target, setTarget] = useState<any>(null);
+  const [sending, setSending] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setReports(await api.getReports());
+      try {
+        const st = await api.integrationsStatus();
+        setInfogesOn(!!st.infoges);
+      } catch {}
     } catch (e: any) {
       toast.show(e.message || "Error cargando informes", "error");
     } finally {
@@ -68,6 +80,50 @@ export default function Reports() {
       toast.show("Informe eliminado", "info");
     } catch (e: any) {
       toast.show(e.message || "Error al eliminar", "error");
+    }
+  };
+
+  const openInfoges = async (r: any) => {
+    if (!infogesOn) {
+      toast.show("Infoges-c se activará al configurar las credenciales del sistema", "info");
+      return;
+    }
+    const savedUser = await storage.secureGet<string>("infoges_user", "");
+    setCredUser(savedUser || "");
+    setCredPass("");
+    setTarget(r);
+    setCredModal(true);
+  };
+
+  const doSendInfoges = async () => {
+    if (!credUser.trim() || !credPass) {
+      toast.show("Introduce usuario y contraseña de Infoges-c", "error");
+      return;
+    }
+    setSending(true);
+    try {
+      const template = await api.getTemplate(target.template_id);
+      const html = buildReportHtml({
+        template,
+        values: target.values,
+        lineItems: (target.line_items || []).map((i: any, idx: number) => ({ id: String(idx), ...i })),
+        clientName: target.client_name,
+        clientSignature: target.client_signature,
+        techSignature: target.technician_signature,
+        techName: target.created_by_name,
+        equipmentPhoto: target.equipment_photo,
+        photos: target.photos || [],
+      });
+      const pdf_base64 = await getReportPdfBase64(html);
+      await api.sendInfoges(target.id, { pdf_base64, username: credUser.trim(), password: credPass });
+      await storage.secureSet("infoges_user", credUser.trim());
+      toast.show("Parte enviado a Infoges-c", "success");
+      setCredModal(false);
+      load();
+    } catch (e: any) {
+      toast.show(e.message || "Error al enviar a Infoges-c", "error");
+    } finally {
+      setSending(false);
     }
   };
 
@@ -150,10 +206,39 @@ export default function Reports() {
                   </AppText>
                 </Pressable>
               </View>
+              <Pressable testID={`report-infoges-${item.id}`} style={styles.infogesBtn} onPress={() => openInfoges(item)}>
+                <Ionicons
+                  name={item.infoges_uploaded ? "cloud-done-outline" : "cloud-upload-outline"}
+                  size={18}
+                  color={item.infoges_uploaded ? colors.success : colors.brandDark}
+                />
+                <AppText weight="semibold" size={13} color={item.infoges_uploaded ? colors.success : colors.brandDark}>
+                  {item.infoges_uploaded ? "Enviado a Infoges-c" : "Enviar a Infoges-c"}
+                </AppText>
+              </Pressable>
             </View>
           )}
         />
       )}
+
+      <Modal visible={credModal} transparent animationType="slide" onRequestClose={() => setCredModal(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setCredModal(false)} />
+        <KeyboardAwareScrollView bottomOffset={20} contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }} keyboardShouldPersistTaps="handled">
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+            <View style={styles.handle} />
+            <AppText weight="displaySemiBold" size={18} color={colors.onSurface}>
+              Enviar a Infoges-c
+            </AppText>
+            <AppText size={13} color={colors.muted} style={{ marginBottom: spacing.lg, marginTop: 4 }}>
+              Identifícate con tu usuario de Infoges-c para subir el parte.
+            </AppText>
+            <TextField label="Usuario" testID="infoges-user-input" value={credUser} onChangeText={setCredUser} autoCapitalize="none" placeholder="usuario técnico" />
+            <TextField label="Contraseña" testID="infoges-pass-input" value={credPass} onChangeText={setCredPass} secureTextEntry placeholder="••••••" />
+            <View style={{ height: spacing.md }} />
+            <Button title="Subir parte" testID="infoges-send-button" onPress={doSendInfoges} loading={sending} icon={<Ionicons name="cloud-upload-outline" size={18} color={colors.white} />} />
+          </View>
+        </KeyboardAwareScrollView>
+      </Modal>
     </View>
   );
 }
@@ -189,4 +274,22 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
+  infogesBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: spacing.md,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceTertiary,
+  },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(15,36,56,0.4)" },
+  sheet: {
+    backgroundColor: colors.surfaceCard,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    padding: spacing.lg,
+  },
+  handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: spacing.md },
 });

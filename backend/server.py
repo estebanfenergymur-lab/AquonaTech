@@ -14,6 +14,7 @@ from passlib.context import CryptContext
 import jwt
 
 from templates_config import TEMPLATES, DEFAULT_PRICES
+import integrations
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -163,6 +164,36 @@ def user_public(u: dict) -> dict:
     return {"id": u["id"], "email": u["email"], "name": u["name"], "role": u["role"]}
 
 
+class ClientItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    nombre: str
+    apellido: str = ""
+    poblacion: str = ""
+    direccion: str = ""
+    telefono: str = ""
+    tipo: str = "contado"  # 'financiado' | 'contado'
+    n_cliente: str = ""
+    n_contrato: str = ""
+    source: str = "local"
+
+
+class ClientCreate(BaseModel):
+    nombre: str
+    apellido: str = ""
+    poblacion: str = ""
+    direccion: str = ""
+    telefono: str = ""
+    tipo: str = "contado"
+    n_cliente: str = ""
+    n_contrato: str = ""
+
+
+class InfogesUpload(BaseModel):
+    pdf_base64: str
+    username: str
+    password: str
+
+
 # ---------------- Auth routes ----------------
 @api_router.post("/auth/login")
 async def login(req: LoginRequest):
@@ -299,6 +330,60 @@ async def delete_report(report_id: str, user: dict = Depends(get_current_user)):
     return {"ok": True}
 
 
+@api_router.get("/integrations/status")
+async def integrations_status(user: dict = Depends(get_current_user)):
+    return {
+        "business_central": integrations.bc_configured(),
+        "infoges": integrations.infoges_configured(),
+    }
+
+
+@api_router.get("/clients", response_model=List[ClientItem])
+async def search_clients(q: Optional[str] = None, user: dict = Depends(get_current_user)):
+    # Prefer Business Central when configured; fall back to local DB on error.
+    if q and integrations.bc_configured():
+        try:
+            results = await integrations.bc_search_customers(q)
+            return [ClientItem(**r) for r in results]
+        except Exception as e:
+            logger.warning(f"BC search failed, falling back to local: {e}")
+    query: dict = {}
+    if q:
+        rx = {"$regex": q, "$options": "i"}
+        query = {"$or": [{"nombre": rx}, {"apellido": rx}, {"n_cliente": rx}, {"n_contrato": rx}, {"poblacion": rx}]}
+    clients = await db.clients.find(query).sort("nombre", 1).to_list(100)
+    return [ClientItem(**{k: v for k, v in c.items() if k != "_id"}) for c in clients]
+
+
+@api_router.post("/clients", response_model=ClientItem)
+async def create_client(req: ClientCreate, user: dict = Depends(get_current_user)):
+    item = ClientItem(**req.dict(), source="local")
+    await db.clients.insert_one(item.dict())
+    return item
+
+
+@api_router.post("/reports/{report_id}/send-infoges")
+async def send_report_infoges(report_id: str, req: InfogesUpload, user: dict = Depends(get_current_user)):
+    r = await db.reports.find_one({"id": report_id})
+    if not r:
+        raise HTTPException(status_code=404, detail="Informe no encontrado")
+    if not integrations.infoges_configured():
+        raise HTTPException(
+            status_code=400,
+            detail="Infoges-c aún no está configurado. Añade las credenciales/endpoint para activar el envío.",
+        )
+    try:
+        report_meta = {k: v for k, v in r.items() if k != "_id"}
+        result = await integrations.infoges_upload(report_meta, req.pdf_base64, req.username, req.password)
+        await db.reports.update_one(
+            {"id": report_id},
+            {"$set": {"infoges_uploaded": True, "infoges_at": now_iso(), "infoges_by": user["name"]}},
+        )
+        return {"ok": True, "result": result}
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Error al subir a Infoges-c: {e}")
+
+
 @api_router.get("/")
 async def root():
     return {"message": "AQUONA Field Service API"}
@@ -339,6 +424,19 @@ async def seed():
             item = PriceItem(**p)
             await db.prices.insert_one(item.dict())
         logger.info(f"Seeded {len(DEFAULT_PRICES)} default prices")
+
+    if await db.clients.count_documents({}) == 0:
+        demo_clients = [
+            {"nombre": "María", "apellido": "García López", "poblacion": "Murcia", "direccion": "C/ Mayor 12, 3ºB", "telefono": "600112233", "tipo": "financiado", "n_cliente": "CLI-1001", "n_contrato": "CT-2045"},
+            {"nombre": "Juan", "apellido": "Martínez Ruiz", "poblacion": "Cartagena", "direccion": "Av. de la Libertad 45", "telefono": "600445566", "tipo": "contado", "n_cliente": "CLI-1002", "n_contrato": "CT-2046"},
+            {"nombre": "Lucía", "apellido": "Fernández Sanz", "poblacion": "Alicante", "direccion": "C/ del Mar 8", "telefono": "600778899", "tipo": "financiado", "n_cliente": "CLI-1003", "n_contrato": "CT-2047"},
+            {"nombre": "Carlos", "apellido": "Sánchez Gil", "poblacion": "Elche", "direccion": "C/ Nueva 22", "telefono": "601223344", "tipo": "contado", "n_cliente": "CLI-1004", "n_contrato": "CT-2048"},
+            {"nombre": "Ana", "apellido": "Torres Vega", "poblacion": "Lorca", "direccion": "Plaza España 3", "telefono": "601556677", "tipo": "financiado", "n_cliente": "CLI-1005", "n_contrato": "CT-2049"},
+        ]
+        for c in demo_clients:
+            item = ClientItem(**c, source="local")
+            await db.clients.insert_one(item.dict())
+        logger.info(f"Seeded {len(demo_clients)} demo clients")
 
 
 @app.on_event("startup")

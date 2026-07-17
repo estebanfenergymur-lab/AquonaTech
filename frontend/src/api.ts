@@ -51,6 +51,30 @@ export const api = {
     const res = await fetch(`${API}/users`, { headers: await authHeaders() });
     return handle(res);
   },
+  async searchClients(q: string) {
+    const res = await fetch(`${API}/clients?q=${encodeURIComponent(q)}`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async createClient(body: any) {
+    const res = await fetch(`${API}/clients`, {
+      method: "POST",
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+    });
+    return handle(res);
+  },
+  async integrationsStatus() {
+    const res = await fetch(`${API}/integrations/status`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async sendInfoges(reportId: string, body: { pdf_base64: string; username: string; password: string }) {
+    const res = await fetch(`${API}/reports/${reportId}/send-infoges`, {
+      method: "POST",
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+    });
+    return handle(res);
+  },
   async getTemplates() {
     const res = await fetch(`${API}/templates`, { headers: await authHeaders() });
     return handle(res);

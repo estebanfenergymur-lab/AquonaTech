@@ -1,0 +1,43 @@
+{
+  "summary": "Iteration 2 (photos in reports + local clients DB + Infoges-c gating + integrations status) end-to-end tested. Backend: 38/38 pytest cases pass (26 regression + 12 new). New coverage — GET /api/integrations/status returns {business_central:false, infoges:false} and requires auth; GET /api/clients returns the 5 seeded demo clients all with source='local'; search by 'gar' returns María García López, by 'CLI-1002' returns Juan Martínez, by 'CT-2047' returns Lucía Fernández; POST /api/clients creates a local client (source=local, tipo persisted); POST /api/reports accepts equipment_photo (data URI base64) + photos[] (2 base64 strings) and both are returned in GET /api/reports; POST /api/reports/{id}/send-infoges returns 400 with the exact message 'Infoges-c aún no está configurado. Añade las credenciales/endpoint para activar el envío.' when INFOGES_* env is empty, and 404 for unknown report id. Regression: prices MASTER-only CRUD, TECNICO 403 on prices/register, ownership rules on reports (tech sees only own, master sees all), templates 5-grouped + 404 unknown, login/me still work. Frontend (Expo web preview, 390x844) as TECNICO: OSLO form → 'Buscar cliente' opens modal, typing 'gar' shows result 'María García López · Murcia · CT-2045 · FINANCIADO'; selecting autofills Nº Contrato=CT-2045, Nº Cliente=CLI-1001, Nombre cliente='María García López' and shows green banner 'Cliente cargado: María García López' plus FINANCIADO chip. Summary screen renders Fotografías card with equipment-photo-add and install-photos-add tiles as required. Reports screen shows 'Enviar a Infoges-c' button; tapping it when infoges NOT configured shows info toast 'Infoges-c se activará al configurar las credenciales del sistema' and does not crash. No red-screen or JS errors. Known non-blocker: signature capture and PDF export still require a native build.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "RN-web deprecation warnings 'shadow* style props are deprecated. Use boxShadow.' still logged in the web preview (pre-existing). Reference: /app/frontend/src/theme"},
+      {"component": "Animated.useNativeDriver", "issue": "Console warning on home screen section chevron animation: 'useNativeDriver is not supported, falling back to JS-based animation'. Non-blocking on web; would work natively. Reference: /app/frontend/app/(app)/home.tsx:47"},
+      {"component": "react-native-signature-canvas / react-native-webview", "issue": "Signature block still shows the platform fallback text on Expo web (WebView is native-only). Expected — requires Expo Go / native build to validate. Reference: /app/frontend/app/(app)/summary.tsx:248-249"},
+      {"component": "expo-print / expo-image-picker", "issue": "PDF export and camera photo capture require a native build; not exercisable in web preview. Info-only per iteration note."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_aquona_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "No functional issues detected in iteration 2. Main agent may proceed. Photo picker and PDF/Infoges upload must be re-validated on a native build (device / Expo Go).",
+    "Optional polish (carry-over): migrate shadow.* tokens to boxShadow in /app/frontend/src/theme to silence RN-web deprecation warnings."
+  ],
+  "critical_code_review_comments": [
+    "backend/server.py: /api/integrations/status, /api/clients (GET+POST) and /api/reports/{id}/send-infoges are correctly gated behind get_current_user; both integration adapters (integrations.py) fail fast via NotConfigured / infoges_configured() -> HTTP 400 with a clear Spanish message.",
+    "ClientItem is stored with source='local' and MongoDB _id is stripped in all read paths (dict-comprehension filter).",
+    "Business Central path in GET /api/clients falls back to local DB on error with a logger.warning — good graceful degradation.",
+    "InfogesUpload model requires pdf_base64/username/password; integrations.infoges_upload strips 'data:' URI prefix before POST — solid.",
+    "Send-infoges: order of checks is correct — 404 (unknown report) is raised BEFORE the not-configured 400, so unknown-id + unconfigured combination still returns 404.",
+    "Seed for demo clients is idempotent (guarded by count == 0)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_aquona_api.py (added TestIntegrationsStatus, TestClients, TestReportsPhotosInfoges — 12 new tests)"
+  ],
+  "success_rate": {"backend": "100% (38/38)", "frontend": "100% of testable web flows for iteration 2"},
+  "seed_data_creation": "No manual seeding. Backend startup seeds MASTER + TECNICO users, 11 default prices and 5 demo clients (idempotent). Tests create TEST_-prefixed clients / reports / prices and delete their own reports/prices; TEST_ clients remain in DB but do not conflict with production data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Public URL: EXPO_PUBLIC_BACKEND_URL from /app/frontend/.env. Run backend tests: pytest /app/backend/tests/test_aquona_api.py -v (38 tests, ~5s). Credentials: /app/memory/test_credentials.md. Key new testIDs verified: search-client-button, client-search-input, client-result-{id}, client-new-*, equipment-photo-add, install-photos-add, report-infoges-{id}, infoges-user-input, infoges-pass-input, infoges-send-button. Integrations env keys still empty (BC_* / INFOGES_*) — this is by design; do NOT populate them without new credentials.",
+  "rca_of_issue": "N/A — no bugs found in iteration 2. All 13 review-request feature checks pass."
+}

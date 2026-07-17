@@ -12,6 +12,7 @@ import { AppText, Button, TextField } from "@/src/components/ui";
 import { api, Template, TemplateField } from "@/src/api";
 import { useDraft } from "@/src/context/DraftContext";
 import { useToast } from "@/src/components/Toast";
+import ClientSearchModal, { Client } from "@/src/components/ClientSearchModal";
 
 function keyboardType(f: TemplateField): any {
   if (f.keyboard === "phone") return "phone-pad";
@@ -133,6 +134,7 @@ export default function FormScreen() {
   const [template, setTemplate] = useState<Template | null>(null);
   const [values, setLocal] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
+  const [clientModal, setClientModal] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -152,6 +154,21 @@ export default function FormScreen() {
   }, [templateId]);
 
   const setVal = (k: string, v: any) => setLocal((prev) => ({ ...prev, [k]: v }));
+
+  const onSelectClient = (c: Client) => {
+    setLocal((prev) => ({
+      ...prev,
+      razon_social: `${c.nombre} ${c.apellido}`.trim(),
+      direccion: c.direccion || prev.direccion,
+      poblacion: c.poblacion || prev.poblacion,
+      tel_movil: c.telefono || prev.tel_movil,
+      n_contrato: c.n_contrato || prev.n_contrato,
+      n_cliente: c.n_cliente || prev.n_cliente,
+      tipo_pago: c.tipo,
+    }));
+    setClientModal(false);
+    toast.show(`Cliente cargado: ${c.nombre} ${c.apellido}`, "success");
+  };
 
   const onContinue = () => {
     if (!template) return;
@@ -188,6 +205,27 @@ export default function FormScreen() {
         bottomOffset={90}
         keyboardShouldPersistTaps="handled"
       >
+        <Pressable testID="search-client-button" style={styles.clientBtn} onPress={() => setClientModal(true)}>
+          <Ionicons name="search" size={18} color={colors.brand} />
+          <View style={{ flex: 1 }}>
+            <AppText weight="semibold" size={14} color={colors.brandDark}>
+              Buscar cliente
+            </AppText>
+            <AppText size={11} color={colors.muted}>
+              Autocompletar desde la base de datos
+            </AppText>
+          </View>
+          {values.tipo_pago ? (
+            <View style={[styles.tipoChip, { backgroundColor: values.tipo_pago === "financiado" ? colors.goldSoft : colors.brandSoft }]}>
+              <AppText size={10} weight="semibold" color={values.tipo_pago === "financiado" ? colors.warning : colors.brandDark}>
+                {values.tipo_pago === "financiado" ? "FINANCIADO" : "CONTADO"}
+              </AppText>
+            </View>
+          ) : (
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          )}
+        </Pressable>
+
         {template.sections.map((sec, i) => (
           <View key={i} style={styles.section}>
             <View style={styles.sectionTitleWrap}>
@@ -215,6 +253,7 @@ export default function FormScreen() {
           />
         </View>
       </KeyboardStickyView>
+      <ClientSearchModal visible={clientModal} onClose={() => setClientModal(false)} onSelect={onSelectClient} />
     </View>
   );
 }
@@ -232,6 +271,19 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   backBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  clientBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    backgroundColor: colors.surfaceCard,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.brandSoft,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+    ...shadow.soft,
+  },
+  tipoChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.sm },
   section: { marginBottom: spacing.xl },
   sectionTitleWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
   sectionBar: { width: 4, height: 18, borderRadius: 2, backgroundColor: colors.gold },
