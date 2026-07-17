@@ -59,6 +59,10 @@ App corporativa móvil para técnicos de AQUONA (tratamiento de agua) para reali
 - Accesos en Inicio: "Ayuda" (todos), "Tareas Ecofrog" (master).
 - Validado: 57/57 tests backend + flujos frontend (testing agent, sin bugs).
 
+### Iteración 6 (2026-06/07)
+- IA (OpenAI gpt-4o vía Emergent Key): Asistente técnico (chat), botón de generación de texto en textareas del formulario, y resumen IA en pantalla de resumen. Backend validado. (Validación E2E frontend a cargo del usuario.)
+- Centro de Ayuda — subida de PDF: el Master puede subir un manual en PDF directamente (además de pegar enlace). Subida por chunks (init/chunk/complete) para evitar límites del proxy; almacenamiento en GridFS. Nuevos endpoints: POST /api/uploads/init, /api/uploads/chunk, /api/uploads/complete; GET /api/resources/{id}/file?token= (StreamingResponse application/pdf). Resource ahora tiene file_id/file_name/file_size y url opcional. Frontend: expo-document-picker + expo-file-system (legacy) en src/uploads.ts; apertura vía descarga + Sharing (nativo) o Linking (web). Cadena completa validada por curl (init→chunk→complete→GridFS→servir).
+
 ## Credenciales pendientes (usuario)
 - Business Central (SaaS): Tenant ID, Client ID, Client Secret, API base URL, Company ID → panel de Secrets tras desplegar.
 - Infoges-c / Intranet Siglhogar: `https://siglhogar.net/intranet.php` es una INTRANET WEB (PHP, login usuario/clave por AJAX), NO una API REST. Solución actual: WebView in-app (`/(app)/intranet`) para que el técnico inicie sesión y suba el PDF manualmente. Para subida automática se necesita que su IT proporcione un endpoint REST (URL + método + campos + auth); el adaptador `integrations.infoges_upload` ya está listo para activarse vía env INFOGES_*.

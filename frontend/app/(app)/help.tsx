@@ -10,8 +10,9 @@ import { AppText, Button, TextField } from "@/src/components/ui";
 import { api } from "@/src/api";
 import { useAuth } from "@/src/context/AuthContext";
 import { useToast } from "@/src/components/Toast";
+import { pickAndUploadPdf, openResourceFile, UploadedFile } from "@/src/uploads";
 
-type Res = { id: string; title: string; type: string; url: string; description?: string };
+type Res = { id: string; title: string; type: string; url?: string; description?: string; file_id?: string | null; file_name?: string | null; file_size?: number | null };
 
 export default function Help() {
   const insets = useSafeAreaInsets();
@@ -27,6 +28,10 @@ export default function Help() {
   const [type, setType] = useState("manual");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploaded, setUploaded] = useState<UploadedFile | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [openingId, setOpeningId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -41,20 +46,49 @@ export default function Help() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const openNew = () => {
-    setEditing(null); setTitle(""); setUrl(""); setType("manual"); setDescription(""); setModalOpen(true);
+    setEditing(null); setTitle(""); setUrl(""); setType("manual"); setDescription(""); setUploaded(null); setModalOpen(true);
   };
   const openEdit = (r: Res) => {
-    setEditing(r); setTitle(r.title); setUrl(r.url); setType(r.type); setDescription(r.description || ""); setModalOpen(true);
+    setEditing(r); setTitle(r.title); setUrl(r.url || ""); setType(r.type); setDescription(r.description || "");
+    setUploaded(r.file_id ? { file_id: r.file_id, file_name: r.file_name || "documento.pdf", file_size: r.file_size || 0 } : null);
+    setModalOpen(true);
+  };
+
+  const uploadPdf = async () => {
+    setUploading(true);
+    setUploadPct(0);
+    try {
+      const res = await pickAndUploadPdf((p) => setUploadPct(p));
+      if (res) {
+        setUploaded(res);
+        if (!title.trim()) setTitle(res.file_name.replace(/\.pdf$/i, ""));
+        toast.show("PDF subido", "success");
+      }
+    } catch (e: any) {
+      toast.show(e.message || "Error al subir el PDF", "error");
+    } finally {
+      setUploading(false);
+      setUploadPct(0);
+    }
   };
 
   const save = async () => {
-    if (!title.trim() || !url.trim()) {
-      toast.show("Introduce título y enlace (URL)", "error");
+    const hasUpload = type === "manual" && !!uploaded;
+    if (!title.trim() || (!hasUpload && !url.trim())) {
+      toast.show(type === "manual" ? "Introduce título y un enlace o sube un PDF" : "Introduce título y enlace (URL)", "error");
       return;
     }
     setSaving(true);
     try {
-      const body = { title: title.trim(), url: url.trim(), type, description: description.trim() };
+      const body: any = {
+        title: title.trim(),
+        url: hasUpload ? "" : url.trim(),
+        type,
+        description: description.trim(),
+        file_id: hasUpload ? uploaded!.file_id : null,
+        file_name: hasUpload ? uploaded!.file_name : null,
+        file_size: hasUpload ? uploaded!.file_size : null,
+      };
       if (editing) await api.updateResource(editing.id, body);
       else await api.createResource(body);
       toast.show(editing ? "Recurso actualizado" : "Recurso añadido", "success");
@@ -78,9 +112,20 @@ export default function Help() {
   };
 
   const open = async (r: Res) => {
+    if (r.file_id) {
+      setOpeningId(r.id);
+      try {
+        await openResourceFile(r.id, r.file_name || undefined);
+      } catch (e: any) {
+        toast.show(e.message || "No se pudo abrir el PDF", "error");
+      } finally {
+        setOpeningId(null);
+      }
+      return;
+    }
     try {
-      const ok = await Linking.canOpenURL(r.url);
-      if (ok) await Linking.openURL(r.url);
+      const ok = r.url ? await Linking.canOpenURL(r.url) : false;
+      if (ok && r.url) await Linking.openURL(r.url);
       else toast.show("No se puede abrir el enlace", "error");
     } catch {
       toast.show("No se puede abrir el enlace", "error");
@@ -148,7 +193,11 @@ export default function Help() {
                   </Pressable>
                 </View>
               ) : (
-                <Ionicons name="open-outline" size={20} color={colors.muted} />
+                openingId === item.id ? (
+                  <ActivityIndicator size="small" color={colors.brand} />
+                ) : (
+                  <Ionicons name={item.file_id ? "download-outline" : "open-outline"} size={20} color={colors.muted} />
+                )
               )}
             </Pressable>
           )}
@@ -178,7 +227,43 @@ export default function Help() {
             </View>
             <View style={{ height: spacing.md }} />
             <TextField label="Título" testID="resource-title-input" value={title} onChangeText={setTitle} placeholder="Ej: Manual ORION 2.0" />
-            <TextField label={type === "video" ? "Enlace del vídeo (YouTube...)" : "Enlace del manual (PDF / Drive)"} testID="resource-url-input" value={url} onChangeText={setUrl} placeholder="https://..." autoCapitalize="none" keyboardType="url" />
+            {type === "manual" && (
+              <View style={{ marginBottom: spacing.md }}>
+                <AppText size={13} weight="medium" color={colors.onSurfaceSecondary} style={{ marginBottom: 6 }}>
+                  Archivo PDF
+                </AppText>
+                {uploaded ? (
+                  <View style={styles.fileRow}>
+                    <Ionicons name="document-text" size={20} color={colors.brandDark} />
+                    <AppText size={13} color={colors.onSurface} style={{ flex: 1 }} numberOfLines={1}>
+                      {uploaded.file_name}
+                      {uploaded.file_size ? `  ·  ${(uploaded.file_size / 1024 / 1024).toFixed(1)} MB` : ""}
+                    </AppText>
+                    <Pressable testID="resource-remove-file" onPress={() => setUploaded(null)} hitSlop={8}>
+                      <Ionicons name="close-circle" size={20} color={colors.danger} />
+                    </Pressable>
+                  </View>
+                ) : (
+                  <Pressable testID="resource-upload-pdf" onPress={uploadPdf} disabled={uploading} style={styles.uploadBtn}>
+                    {uploading ? (
+                      <>
+                        <ActivityIndicator size="small" color={colors.brand} />
+                        <AppText size={13} color={colors.brand}>{`Subiendo… ${Math.round(uploadPct * 100)}%`}</AppText>
+                      </>
+                    ) : (
+                      <>
+                        <Ionicons name="cloud-upload-outline" size={20} color={colors.brand} />
+                        <AppText size={13} weight="medium" color={colors.brand}>Subir PDF desde el dispositivo</AppText>
+                      </>
+                    )}
+                  </Pressable>
+                )}
+                <AppText size={11} color={colors.muted} style={{ marginTop: 4 }}>
+                  {uploaded ? "Se usará el PDF subido (se ignora el enlace)." : "O introduce un enlace abajo."}
+                </AppText>
+              </View>
+            )}
+            <TextField label={type === "video" ? "Enlace del vídeo (YouTube...)" : "Enlace del manual (PDF / Drive)"} testID="resource-url-input" value={url} onChangeText={setUrl} placeholder="https://..." autoCapitalize="none" keyboardType="url" editable={!(type === "manual" && !!uploaded)} />
             <TextField label="Descripción (opcional)" value={description} onChangeText={setDescription} placeholder="Breve descripción" />
             <View style={{ height: spacing.md }} />
             <Button title={editing ? "Guardar cambios" : "Añadir"} testID="resource-save-button" onPress={save} loading={saving} />
@@ -203,4 +288,6 @@ const styles = StyleSheet.create({
   catRow: { flexDirection: "row", gap: spacing.sm },
   catOpt: { flex: 1, height: 46, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceInput, alignItems: "center", justifyContent: "center" },
   catOptActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+  uploadBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, height: 48, borderRadius: radius.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.brand, backgroundColor: colors.brandSoft },
+  fileRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceInput, paddingHorizontal: spacing.md },
 });

@@ -1,8 +1,11 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Query
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
+from bson import ObjectId
+import base64 as _b64
 import os
 import logging
 from pathlib import Path
@@ -29,6 +32,7 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+fs_bucket = AsyncIOMotorGridFSBucket(db)
 
 # Security config
 JWT_SECRET = os.environ['JWT_SECRET_KEY']
@@ -80,6 +84,20 @@ async def get_current_user(creds: HTTPAuthorizationCredentials = Depends(securit
 async def require_master(user: dict = Depends(get_current_user)) -> dict:
     if user.get("role") != "MASTER":
         raise HTTPException(status_code=403, detail="Se requiere rol Master")
+    return user
+
+
+async def user_from_token_str(token: str) -> dict:
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Token inválido")
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Token inválido o expirado")
+    user = await db.users.find_one({"id": user_id})
+    if user is None:
+        raise HTTPException(status_code=401, detail="Usuario no encontrado")
     return user
 
 
@@ -326,16 +344,22 @@ class Resource(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     title: str
     type: str = "manual"   # 'manual' | 'video'
-    url: str
+    url: Optional[str] = ""
     description: Optional[str] = ""
+    file_id: Optional[str] = None      # GridFS id when it's an uploaded PDF
+    file_name: Optional[str] = None
+    file_size: Optional[int] = None
     created_at: str = Field(default_factory=now_iso)
 
 
 class ResourceCreate(BaseModel):
     title: str
     type: str = "manual"
-    url: str
+    url: Optional[str] = ""
     description: Optional[str] = ""
+    file_id: Optional[str] = None
+    file_name: Optional[str] = None
+    file_size: Optional[int] = None
 
 
 @api_router.get("/resources", response_model=List[Resource])
@@ -363,10 +387,106 @@ async def update_resource(res_id: str, req: ResourceCreate, master: dict = Depen
 
 @api_router.delete("/resources/{res_id}")
 async def delete_resource(res_id: str, master: dict = Depends(require_master)):
-    res = await db.resources.delete_one({"id": res_id})
-    if res.deleted_count == 0:
+    existing = await db.resources.find_one({"id": res_id})
+    if not existing:
         raise HTTPException(status_code=404, detail="Recurso no encontrado")
+    if existing.get("file_id"):
+        try:
+            await fs_bucket.delete(ObjectId(existing["file_id"]))
+        except Exception:
+            pass
+    await db.resources.delete_one({"id": res_id})
     return {"ok": True}
+
+
+@api_router.get("/resources/{res_id}/file")
+async def get_resource_file(res_id: str, token: str = Query(...)):
+    await user_from_token_str(token)
+    resource = await db.resources.find_one({"id": res_id})
+    if not resource or not resource.get("file_id"):
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
+    try:
+        grid_out = await fs_bucket.open_download_stream(ObjectId(resource["file_id"]))
+    except Exception:
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
+
+    async def streamer():
+        while True:
+            chunk = await grid_out.readchunk()
+            if not chunk:
+                break
+            yield chunk
+
+    fname = resource.get("file_name") or "documento.pdf"
+    return StreamingResponse(
+        streamer(),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{fname}"'},
+    )
+
+
+# ---------------- Chunked file uploads (Master, bypass proxy body limits) ----------------
+class UploadInit(BaseModel):
+    file_name: str
+    mime: Optional[str] = "application/pdf"
+
+
+class UploadChunk(BaseModel):
+    upload_id: str
+    index: int
+    data: str  # base64 slice of the file's full base64 string
+
+
+class UploadComplete(BaseModel):
+    upload_id: str
+
+
+@api_router.post("/uploads/init")
+async def upload_init(req: UploadInit, master: dict = Depends(require_master)):
+    upload_id = str(uuid.uuid4())
+    await db.upload_sessions.insert_one({
+        "id": upload_id,
+        "file_name": req.file_name,
+        "mime": req.mime or "application/pdf",
+        "created_at": now_iso(),
+    })
+    return {"upload_id": upload_id}
+
+
+@api_router.post("/uploads/chunk")
+async def upload_chunk(req: UploadChunk, master: dict = Depends(require_master)):
+    session = await db.upload_sessions.find_one({"id": req.upload_id})
+    if not session:
+        raise HTTPException(status_code=404, detail="Sesión de subida no encontrada")
+    await db.upload_chunks.insert_one({
+        "upload_id": req.upload_id,
+        "index": req.index,
+        "data": req.data,
+    })
+    return {"ok": True, "index": req.index}
+
+
+@api_router.post("/uploads/complete")
+async def upload_complete(req: UploadComplete, master: dict = Depends(require_master)):
+    session = await db.upload_sessions.find_one({"id": req.upload_id})
+    if not session:
+        raise HTTPException(status_code=404, detail="Sesión de subida no encontrada")
+    chunks = await db.upload_chunks.find({"upload_id": req.upload_id}).sort("index", 1).to_list(100000)
+    if not chunks:
+        raise HTTPException(status_code=400, detail="No se recibieron datos")
+    b64 = "".join(c["data"] for c in chunks)
+    try:
+        raw = _b64.b64decode(b64)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Archivo corrupto")
+    file_name = session.get("file_name") or "documento.pdf"
+    grid_id = await fs_bucket.upload_from_stream(
+        file_name, raw, metadata={"mime": session.get("mime", "application/pdf")}
+    )
+    await db.upload_chunks.delete_many({"upload_id": req.upload_id})
+    await db.upload_sessions.delete_one({"id": req.upload_id})
+    return {"file_id": str(grid_id), "file_name": file_name, "file_size": len(raw)}
+
 
 
 # ---------------- Prices routes ----------------

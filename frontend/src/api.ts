@@ -95,6 +95,22 @@ export const api = {
     const res = await fetch(`${API}/resources`, { headers: await authHeaders() });
     return handle(res);
   },
+  async uploadInit(body: { file_name: string; mime?: string }) {
+    const res = await fetch(`${API}/uploads/init`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async uploadChunk(body: { upload_id: string; index: number; data: string }) {
+    const res = await fetch(`${API}/uploads/chunk`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async uploadComplete(body: { upload_id: string }) {
+    const res = await fetch(`${API}/uploads/complete`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async resourceFileUrl(resId: string) {
+    const token = await storage.secureGet<string>(TOKEN_KEY, "");
+    return `${API}/resources/${resId}/file?token=${encodeURIComponent(token)}`;
+  },
   async createResource(body: any) {
     const res = await fetch(`${API}/resources`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
     return handle(res);
