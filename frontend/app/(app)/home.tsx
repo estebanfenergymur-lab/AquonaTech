@@ -176,6 +176,16 @@ export default function Home() {
               Mis informes
             </AppText>
           </Pressable>
+          <Pressable
+            testID="intranet-shortcut"
+            style={styles.quick}
+            onPress={() => router.push("/(app)/intranet")}
+          >
+            <Ionicons name="globe-outline" size={22} color={colors.brandDark} />
+            <AppText weight="medium" size={13} color={colors.onSurface}>
+              Intranet
+            </AppText>
+          </Pressable>
           {isMaster && (
             <Pressable
               testID="prices-shortcut"

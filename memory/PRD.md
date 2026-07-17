@@ -45,7 +45,7 @@ App corporativa móvil para técnicos de AQUONA (tratamiento de agua) para reali
 
 ## Credenciales pendientes (usuario)
 - Business Central (SaaS): Tenant ID, Client ID, Client Secret, API base URL, Company ID → panel de Secrets tras desplegar.
-- Infoges-c: base URL + endpoint de subida + esquema de auth; usuario/contraseña por técnico (se piden en la app al enviar).
+- Infoges-c / Intranet Siglhogar: `https://siglhogar.net/intranet.php` es una INTRANET WEB (PHP, login usuario/clave por AJAX), NO una API REST. Solución actual: WebView in-app (`/(app)/intranet`) para que el técnico inicie sesión y suba el PDF manualmente. Para subida automática se necesita que su IT proporcione un endpoint REST (URL + método + campos + auth); el adaptador `integrations.infoges_upload` ya está listo para activarse vía env INFOGES_*.
 - Business Central: Tenant ID, Client ID, Client Secret, API base URL (env de producción), Company ID (rellenar en .env / panel de Secrets tras desplegar).
 - Infoges-c: base URL + endpoint de subida + esquema de auth; usuario/contraseña por técnico (se piden en la app al enviar).
 

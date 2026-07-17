@@ -85,7 +85,8 @@ export default function Reports() {
 
   const openInfoges = async (r: any) => {
     if (!infogesOn) {
-      toast.show("Infoges-c se activará al configurar las credenciales del sistema", "info");
+      // No REST API available yet: guide the technician to upload via the web intranet.
+      router.push("/(app)/intranet");
       return;
     }
     const savedUser = await storage.secureGet<string>("infoges_user", "");
@@ -208,12 +209,12 @@ export default function Reports() {
               </View>
               <Pressable testID={`report-infoges-${item.id}`} style={styles.infogesBtn} onPress={() => openInfoges(item)}>
                 <Ionicons
-                  name={item.infoges_uploaded ? "cloud-done-outline" : "cloud-upload-outline"}
+                  name={item.infoges_uploaded ? "cloud-done-outline" : "globe-outline"}
                   size={18}
                   color={item.infoges_uploaded ? colors.success : colors.brandDark}
                 />
                 <AppText weight="semibold" size={13} color={item.infoges_uploaded ? colors.success : colors.brandDark}>
-                  {item.infoges_uploaded ? "Enviado a Infoges-c" : "Enviar a Infoges-c"}
+                  {item.infoges_uploaded ? "Enviado a Infoges-c" : infogesOn ? "Enviar a Infoges-c" : "Subir a intranet Siglhogar"}
                 </AppText>
               </Pressable>
             </View>
