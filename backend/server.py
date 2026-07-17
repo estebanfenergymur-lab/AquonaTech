@@ -136,6 +136,8 @@ class ReportCreate(BaseModel):
     client_signature: Optional[str] = None
     technician_signature: Optional[str] = None
     client_name: Optional[str] = None
+    equipment_photo: Optional[str] = None
+    photos: List[str] = []
 
 
 class ReportPublic(BaseModel):
@@ -150,6 +152,8 @@ class ReportPublic(BaseModel):
     client_signature: Optional[str] = None
     technician_signature: Optional[str] = None
     client_name: Optional[str] = None
+    equipment_photo: Optional[str] = None
+    photos: List[str] = []
     created_by: str
     created_by_name: str
     created_at: str

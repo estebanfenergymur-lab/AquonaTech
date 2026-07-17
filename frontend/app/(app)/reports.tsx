@@ -50,6 +50,8 @@ export default function Reports() {
         clientSignature: r.client_signature,
         techSignature: r.technician_signature,
         techName: r.created_by_name,
+        equipmentPhoto: r.equipment_photo,
+        photos: r.photos || [],
       });
       await exportReportPdf(html);
     } catch (e: any) {

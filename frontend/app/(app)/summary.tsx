@@ -19,6 +19,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import { useToast } from "@/src/components/Toast";
 import { buildReportHtml, exportReportPdf } from "@/src/pdf";
 import SignaturePad from "@/src/components/SignaturePad";
+import PhotoPicker from "@/src/components/PhotoPicker";
 
 const euro = (n: number) => `${n.toFixed(2)} €`;
 
@@ -36,6 +37,8 @@ export default function Summary() {
   const [clientName, setClientName] = useState<string>("");
   const [clientSig, setClientSig] = useState<string | null>(null);
   const [techSig, setTechSig] = useState<string | null>(null);
+  const [equipmentPhoto, setEquipmentPhoto] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -92,6 +95,8 @@ export default function Summary() {
         client_signature: clientSig,
         technician_signature: techSig,
         client_name: clientName,
+        equipment_photo: equipmentPhoto[0] || null,
+        photos,
       };
       await api.createReport(body);
       if (exportPdf) {
@@ -103,6 +108,8 @@ export default function Summary() {
           clientSignature: clientSig,
           techSignature: techSig,
           techName: user?.name,
+          equipmentPhoto: equipmentPhoto[0] || null,
+          photos,
         });
         await exportReportPdf(html);
       }
@@ -196,6 +203,29 @@ export default function Summary() {
               </View>
             </View>
           )}
+        </Card>
+
+        {/* Photos */}
+        <Card style={{ marginBottom: spacing.lg }}>
+          <AppText weight="displaySemiBold" size={16} color={colors.onSurface} style={{ marginBottom: spacing.sm }}>
+            Fotografías
+          </AppText>
+          <PhotoPicker
+            label="Fotografía del equipo"
+            hint="Una foto del equipo instalado"
+            photos={equipmentPhoto}
+            onChange={setEquipmentPhoto}
+            single
+            testID="equipment-photo"
+          />
+          <PhotoPicker
+            label="Fotos de la instalación"
+            hint="Hasta 8 fotos"
+            photos={photos}
+            onChange={setPhotos}
+            max={8}
+            testID="install-photos"
+          />
         </Card>
 
         {/* Client name */}

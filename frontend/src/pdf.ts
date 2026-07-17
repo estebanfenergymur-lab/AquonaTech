@@ -23,8 +23,12 @@ export function buildReportHtml(opts: {
   clientSignature?: string | null;
   techSignature?: string | null;
   techName?: string;
+  equipmentPhoto?: string | null;
+  photos?: string[];
 }): string {
   const { template, values, lineItems, clientSignature, techSignature, techName } = opts;
+  const equipmentPhoto = opts.equipmentPhoto;
+  const photos = opts.photos || [];
 
   const sectionsHtml = template.sections
     .map((sec) => {
@@ -67,6 +71,16 @@ export function buildReportHtml(opts: {
 
   const today = new Date().toLocaleDateString("es-ES");
 
+  const equipmentHtml = equipmentPhoto
+    ? `<div class="section"><div class="section-title">Fotografía del equipo</div>
+        <img src="${equipmentPhoto}" class="equip-img"/></div>`
+    : "";
+
+  const photosHtml = photos.length
+    ? `<div class="section"><div class="section-title">Fotografías de la instalación</div>
+        <div class="gallery">${photos.map((p) => `<img src="${p}" class="gal-img"/>`).join("")}</div></div>`
+    : "";
+
   return `<!DOCTYPE html><html><head><meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <style>
@@ -95,6 +109,9 @@ export function buildReportHtml(opts: {
     .sig-img { height:70px; object-fit:contain; }
     .sig-empty { height:70px; }
     .sig-line { border-top:1px solid #94AEC4; margin-top:4px; }
+    .equip-img { max-height:220px; max-width:100%; border-radius:8px; border:1px solid #E2ECF4; }
+    .gallery { display:flex; flex-wrap:wrap; gap:8px; }
+    .gal-img { width:31%; height:120px; object-fit:cover; border-radius:6px; border:1px solid #E2ECF4; }
     .footer { margin-top:28px; text-align:center; font-size:10px; color:#94AEC4; border-top:1px solid #E2ECF4; padding-top:10px; }
   </style></head>
   <body>
@@ -108,7 +125,9 @@ export function buildReportHtml(opts: {
       </div>
     </div>
     ${sectionsHtml}
+    ${equipmentHtml}
     ${pricingHtml}
+    ${photosHtml}
     <div class="sigs">
       ${sig("Vº Bº Cliente", clientSignature)}
       ${sig(`Montador${techName ? " · " + esc(techName) : ""}`, techSignature)}

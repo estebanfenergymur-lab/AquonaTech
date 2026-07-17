@@ -10,7 +10,11 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.fieldservicemobile.cpj9qx"
+      "bundleIdentifier": "com.emergent.fieldservicemobile.cpj9qx",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Hacer fotos del equipo e instalación para el informe",
+        "NSPhotoLibraryUsageDescription": "Adjuntar fotos al informe de servicio"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +22,8 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.fieldservicemobile.cpj9qx"
+      "package": "com.emergent.fieldservicemobile.cpj9qx",
+      "permissions": ["CAMERA"]
     },
     "web": {
       "bundler": "metro",
@@ -34,6 +39,13 @@
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#000000"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Adjuntar fotos al informe de servicio",
+          "cameraPermission": "Hacer fotos del equipo e instalación para el informe"
         }
       ]
     ],
