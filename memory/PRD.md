@@ -36,6 +36,16 @@ App corporativa móvil para técnicos de AQUONA (tratamiento de agua) para reali
 - Validado: 38/38 tests backend + flujos frontend (testing agent, sin bugs).
 
 ## Pendiente de credenciales (usuario)
+
+### Iteración 3 (2026-06)
+- Prohibido dar de alta cliente nuevo desde la app: eliminado el botón/flujo "Nuevo cliente" (solo buscar + seleccionar).
+- Más fichas (9 en total): INSTALACIONES = ORION 2.0, Black Star, Ósmosis (RIO/Rainbow/Vyrta), OSLO Ósmosis, Fuentes (Rialta/Pacific/Marea), Smart Water, Ozono (EcofrogPro/Dual Clean 2.0/Ecofrog Industrial); REVISIONES = ORION 2.0, ORION Antical. Campos extraídos de los PDFs reales.
+- Imagen de cada máquina (extraída de los PDFs) mostrada en la ficha (cabecera del formulario), en las tarjetas de inicio y embebida en el PDF. Base64 en src/machines.ts.
+- Validado: 40/40 tests backend + flujos frontend (testing agent, sin bugs).
+
+## Credenciales pendientes (usuario)
+- Business Central (SaaS): Tenant ID, Client ID, Client Secret, API base URL, Company ID → panel de Secrets tras desplegar.
+- Infoges-c: base URL + endpoint de subida + esquema de auth; usuario/contraseña por técnico (se piden en la app al enviar).
 - Business Central: Tenant ID, Client ID, Client Secret, API base URL (env de producción), Company ID (rellenar en .env / panel de Secrets tras desplegar).
 - Infoges-c: base URL + endpoint de subida + esquema de auth; usuario/contraseña por técnico (se piden en la app al enviar).
 
