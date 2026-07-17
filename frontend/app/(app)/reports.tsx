@@ -166,9 +166,9 @@ export default function Reports() {
           renderItem={({ item }) => (
             <View style={styles.card} testID={`report-card-${item.id}`}>
               <View style={styles.cardTop}>
-                <View style={[styles.tag, { backgroundColor: item.category === "revisiones" ? colors.goldSoft : colors.brandSoft }]}>
-                  <AppText size={10} weight="semibold" color={item.category === "revisiones" ? colors.warning : colors.brandDark}>
-                    {item.category === "revisiones" ? "REVISIÓN" : "INSTALACIÓN"}
+                <View style={[styles.tag, { backgroundColor: item.category === "instalaciones" ? colors.brandSoft : colors.goldSoft }]}>
+                  <AppText size={10} weight="semibold" color={item.category === "instalaciones" ? colors.brandDark : colors.warning}>
+                    {item.category === "revisiones" ? "REVISIÓN" : item.category === "ecofrog" ? "ECOFROG" : "INSTALACIÓN"}
                   </AppText>
                 </View>
                 <AppText size={12} color={colors.muted}>

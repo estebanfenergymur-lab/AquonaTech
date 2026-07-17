@@ -71,17 +71,70 @@ class TestTemplates:
         r = s.get(f"{API}/templates", headers=h(tech_token), timeout=15)
         assert r.status_code == 200
         data = r.json()
-        assert "instalaciones" in data and "revisiones" in data
-        # Iteration 3: 7 instalaciones + 2 revisiones
+        assert "instalaciones" in data and "revisiones" in data and "ecofrog" in data
+        # Iteration 4: 7 instalaciones + 2 revisiones + 1 ecofrog
         assert len(data["instalaciones"]) == 7, f"expected 7 instalaciones got {len(data['instalaciones'])}"
         assert len(data["revisiones"]) == 2, f"expected 2 revisiones got {len(data['revisiones'])}"
-        ids = {t["id"] for t in data["instalaciones"] + data["revisiones"]}
+        assert len(data["ecofrog"]) == 1, f"expected 1 ecofrog got {len(data['ecofrog'])}"
+        ids = {t["id"] for t in data["instalaciones"] + data["revisiones"] + data["ecofrog"]}
         expected = {"orion_2_0", "orion_antical", "orion_2_0_inst", "black_star",
-                    "osmosis", "oslo", "fuentes", "smart_water", "ozono"}
+                    "osmosis", "oslo", "fuentes", "smart_water", "ozono", "ecofrog_revision"}
         assert expected == ids, f"missing/unexpected ids: got {ids}"
         # Each template exposes a non-null 'image' key
-        for t in data["instalaciones"] + data["revisiones"]:
+        for t in data["instalaciones"] + data["revisiones"] + data["ecofrog"]:
             assert t.get("image"), f"template {t['id']} has no image"
+        # ecofrog_revision specifics on grouped payload
+        eco = data["ecofrog"][0]
+        assert eco["id"] == "ecofrog_revision"
+        assert eco["category"] == "ecofrog"
+        assert eco["image"] == "ozono"
+
+    def test_ecofrog_revision_full(self, s, tech_token):
+        r = s.get(f"{API}/templates/ecofrog_revision", headers=h(tech_token), timeout=15)
+        assert r.status_code == 200, r.text
+        t = r.json()
+        assert t["id"] == "ecofrog_revision"
+        assert t["category"] == "ecofrog"
+        assert t["image"] == "ozono"
+        # 6 sections
+        titles = [s["title"] for s in t["sections"]]
+        assert len(titles) == 6, f"expected 6 sections, got {len(titles)}: {titles}"
+        assert "Datos generales" in titles
+        assert "Estado y mediciones" in titles
+        assert "Operaciones de mantenimiento" in titles
+        assert "Incidencias" in titles
+        assert "Recomendaciones al cliente" in titles
+        # 'Estado final' section title contains 'Estado final'
+        assert any("Estado final" in x for x in titles)
+
+        # marca_modelo checklist options
+        marca = None
+        estado_final = None
+        op_count = 0
+        accesibilidad = None
+        nivel_redox = None
+        for sec in t["sections"]:
+            for f in sec["fields"]:
+                if f.get("key") == "marca_modelo":
+                    marca = f
+                if f.get("key") == "estado_final":
+                    estado_final = f
+                if f.get("key", "").startswith("op_"):
+                    op_count += 1
+                if f.get("key") == "accesibilidad_equipo":
+                    accesibilidad = f
+                if f.get("key") == "nivel_redox":
+                    nivel_redox = f
+        assert marca is not None and marca["type"] == "checklist"
+        assert marca["options"] == ["EcofrogPro", "Dual Clean 2.0", "Ecofrog Industrial"]
+        assert estado_final is not None and estado_final["type"] == "checklist"
+        assert estado_final["options"] == [
+            "Equipo operativo", "Operativo con observaciones",
+            "Requiere intervención", "Fuera de garantía",
+        ]
+        assert op_count == 8, f"expected 8 op_* checklist items, got {op_count}"
+        assert accesibilidad is not None and accesibilidad["type"] == "checkbox"
+        assert nivel_redox is not None
 
     def test_new_iteration3_templates_full(self, s, tech_token):
         expected_images = {
@@ -298,6 +351,58 @@ class TestReports:
     def test_master_delete_own(self, s, master_token):
         r = s.delete(f"{API}/reports/{TestReports._master_report_id}", headers=h(master_token), timeout=15)
         assert r.status_code == 200
+
+
+# ---------- Ecofrog report (iteration 4) ----------
+class TestEcofrogReport:
+    def test_create_and_get_ecofrog_report(self, s, tech_token):
+        payload = {
+            "template_id": "ecofrog_revision",
+            "template_name": "Revisión Ecofrog",
+            "category": "ecofrog",
+            "values": {
+                "n_contrato": "TEST-ECO-1",
+                "razon_social": "TEST Ecofrog Client",
+                "marca_modelo": "EcofrogPro",
+                "nivel_redox": "650",
+                "accesibilidad_equipo": True,
+                "op_limpieza_general": "Realizada",
+                "op_filtro_prefiltro": "Realizada",
+                "op_nivel_redox": "Realizada",
+                "op_sonda": "N.A.",
+                "op_bomba": "Realizada",
+                "op_fugas": "No",
+                "op_programacion": "Realizada",
+                "op_produccion_ozono": "Realizada",
+                "estado_final": "Equipo operativo",
+                "incidencias": "Ninguna",
+                "recomendaciones": "Revisar en 6 meses",
+            },
+            "line_items": [{"name": "Revisión estándar", "price": 45.0, "qty": 1, "total": 45.0}],
+            "subtotal": 45.0,
+            "total": 45.0,
+            "client_name": "TEST Ecofrog Client",
+        }
+        r = s.post(f"{API}/reports", headers=h(tech_token), json=payload, timeout=15)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        rid = d["id"]
+        assert d["category"] == "ecofrog"
+        assert d["template_id"] == "ecofrog_revision"
+        assert d["values"]["marca_modelo"] == "EcofrogPro"
+        assert d["values"]["estado_final"] == "Equipo operativo"
+
+        # verify persistence via GET /reports (list) and GET /reports/{id}
+        listr = s.get(f"{API}/reports", headers=h(tech_token), timeout=15).json()
+        assert any(x["id"] == rid and x["category"] == "ecofrog" for x in listr)
+
+        one = s.get(f"{API}/reports/{rid}", headers=h(tech_token), timeout=15)
+        assert one.status_code == 200
+        assert one.json()["category"] == "ecofrog"
+
+        # cleanup
+        dr = s.delete(f"{API}/reports/{rid}", headers=h(tech_token), timeout=15)
+        assert dr.status_code == 200
 
 
 

@@ -236,9 +236,9 @@ async def list_users(master: dict = Depends(require_master)):
 # ---------------- Templates routes ----------------
 @api_router.get("/templates")
 async def get_templates(user: dict = Depends(get_current_user)):
-    grouped: Dict[str, List[dict]] = {"instalaciones": [], "revisiones": []}
+    grouped: Dict[str, List[dict]] = {"instalaciones": [], "revisiones": [], "ecofrog": []}
     for t in TEMPLATES:
-        grouped[t["category"]].append({
+        grouped.setdefault(t["category"], []).append({
             "id": t["id"],
             "name": t["name"],
             "subtitle": t.get("subtitle", ""),

@@ -300,6 +300,47 @@ TEMPLATES = [
             {"title": "Observaciones", "fields": [OBS]},
         ],
     },
+    {
+        "id": "ecofrog_revision", "name": "Revisión Ecofrog", "subtitle": "Mantenimiento ozono (Ecochek)",
+        "category": "ecofrog", "image": "ozono",
+        "sections": [
+            {"title": "Datos generales", "fields": [
+                {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
+                {"key": "fecha", "label": "Fecha", "type": "date"},
+                {"key": "hora_inicio", "label": "Hora inicio / Horario", "type": "text"},
+                {"key": "razon_social", "label": "Cliente / Razón social", "type": "text"},
+                {"key": "direccion", "label": "Dirección instalación", "type": "text"},
+                {"key": "tel_movil", "label": "Teléfono", "type": "text", "keyboard": "phone"},
+                {"key": "marca_modelo", "label": "Marca / Modelo", "type": "checklist", "options": ["EcofrogPro", "Dual Clean 2.0", "Ecofrog Industrial"]},
+                {"key": "n_serie", "label": "Nº de serie", "type": "text"},
+            ]},
+            {"title": "Estado y mediciones", "fields": [
+                {"key": "estado_general", "label": "Estado general del dispositivo", "type": "textarea"},
+                {"key": "nivel_redox", "label": 'Nivel Redox "Mv"', "type": "text", "keyboard": "decimal"},
+                {"key": "accesibilidad_equipo", "label": "Accesibilidad al equipo", "type": "checkbox"},
+            ]},
+            {"title": "Operaciones de mantenimiento", "fields": [
+                {"key": "op_limpieza_general", "label": "Limpieza general", "type": "checklist", "options": ["Realizada", "No", "N.A."]},
+                {"key": "op_filtro_prefiltro", "label": "Limpieza de filtro / prefiltro", "type": "checklist", "options": ["Realizada", "No", "N.A."]},
+                {"key": "op_nivel_redox", "label": "Comprobación del nivel Redox", "type": "checklist", "options": ["Realizada", "No", "N.A."]},
+                {"key": "op_sonda", "label": "Revisión de sonda / electrodo", "type": "checklist", "options": ["Realizada", "No", "N.A."]},
+                {"key": "op_bomba", "label": "Revisión de la bomba dosificadora", "type": "checklist", "options": ["Realizada", "No", "N.A."]},
+                {"key": "op_fugas", "label": "Comprobación de fugas y conexiones", "type": "checklist", "options": ["Realizada", "No", "N.A."]},
+                {"key": "op_programacion", "label": "Verificación de programación / temporizador", "type": "checklist", "options": ["Realizada", "No", "N.A."]},
+                {"key": "op_produccion_ozono", "label": "Comprobación de producción de ozono", "type": "checklist", "options": ["Realizada", "No", "N.A."]},
+            ]},
+            {"title": "Incidencias", "fields": [
+                {"key": "incidencias", "label": "Incidencias detectadas", "type": "textarea"},
+            ]},
+            {"title": "Recomendaciones al cliente", "fields": [
+                {"key": "recomendaciones", "label": "Consejos, alertas, mantenimiento recomendado", "type": "textarea"},
+            ]},
+            {"title": "Estado final del equipo", "fields": [
+                {"key": "estado_final", "label": "Estado final", "type": "checklist", "options": ["Equipo operativo", "Operativo con observaciones", "Requiere intervención", "Fuera de garantía"]},
+                {"key": "observaciones_finales", "label": "Observaciones finales", "type": "textarea"},
+            ]},
+        ],
+    },
 ]
 
 DEFAULT_PRICES = [

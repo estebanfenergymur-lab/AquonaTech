@@ -25,6 +25,7 @@ type TItem = { id: string; name: string; subtitle: string; category: string; ima
 const SECTION_META: Record<string, { title: string; icon: string; color: string }> = {
   instalaciones: { title: "Instalaciones", icon: "construct", color: colors.brand },
   revisiones: { title: "Revisiones", icon: "shield-checkmark", color: colors.gold },
+  ecofrog: { title: "Revisión Ecofrog", icon: "water", color: colors.brandDark },
 };
 
 function CollapsibleSection({
@@ -111,11 +112,12 @@ export default function Home() {
   const router = useRouter();
   const { user, isMaster, logout } = useAuth();
   const toast = useToast();
-  const [data, setData] = useState<{ instalaciones: TItem[]; revisiones: TItem[] } | null>(null);
+  const [data, setData] = useState<{ instalaciones: TItem[]; revisiones: TItem[]; ecofrog: TItem[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     instalaciones: true,
     revisiones: false,
+    ecofrog: false,
   });
 
   const load = useCallback(async () => {
@@ -228,6 +230,13 @@ export default function Home() {
               items={data?.revisiones || []}
               expanded={!!expanded.revisiones}
               onToggle={() => setExpanded((s) => ({ ...s, revisiones: !s.revisiones }))}
+              onSelect={(id) => router.push(`/(app)/form/${id}`)}
+            />
+            <CollapsibleSection
+              meta={SECTION_META.ecofrog}
+              items={data?.ecofrog || []}
+              expanded={!!expanded.ecofrog}
+              onToggle={() => setExpanded((s) => ({ ...s, ecofrog: !s.ecofrog }))}
               onSelect={(id) => router.push(`/(app)/form/${id}`)}
             />
           </>

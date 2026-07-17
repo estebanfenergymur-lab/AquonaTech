@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 4 (new 'ecofrog' category + 'Revisión Ecofrog' template) fully validated. Backend: 42/42 pytest cases pass (previous 40 regression + 2 new for ecofrog). GET /api/templates now returns three groups {instalaciones: 7, revisiones: 2, ecofrog: 1} with each item exposing a non-null 'image'; the ecofrog entry is {id:ecofrog_revision, category:ecofrog, image:ozono}. GET /api/templates/ecofrog_revision returns the full template with 6 sections (Datos generales, Estado y mediciones, Operaciones de mantenimiento, Incidencias, Recomendaciones al cliente, Estado final del equipo), marca_modelo checklist options ['EcofrogPro','Dual Clean 2.0','Ecofrog Industrial'], exactly 8 op_* checklist items (Realizada/No/N.A.) and estado_final checklist with 4 options ['Equipo operativo','Operativo con observaciones','Requiere intervención','Fuera de garantía'], plus the accesibilidad_equipo checkbox and nivel_redox decimal input. POST /api/reports with template_id=ecofrog_revision + category=ecofrog persists correctly, appears in GET /api/reports and GET /api/reports/{id}. Regression re-verified: master/tecnico login, MASTER-only prices CRUD, MASTER-only user register, tech/master reports ownership rules, integrations/status returns {business_central:false, infoges:false}, send-infoges returns 400 with 'Infoges-c aún no está configurado…' when not configured, /api/clients search (q=gar, q=CLI-1002, q=CT-2047) and POST /api/clients still work, 5 demo clients seeded. Frontend (Expo web 390x844) as TECNICO: home renders THREE collapsible sections (section-toggle-instalaciones, section-toggle-revisiones, section-toggle-revisión ecofrog); expanding 'Revisión Ecofrog' shows the template-card-ecofrog_revision card with the ozono machine thumbnail. Opening the card shows the machine-image header, the search-client-button, and every expected opt-* option (marca_modelo/EcofrogPro, Dual Clean 2.0, Ecofrog Industrial; op_limpieza_general/Realizada; op_produccion_ozono/N.A.; estado_final/Equipo operativo & Fuera de garantía). form-continue-button navigates to the Resumen y firma screen which shows 'Fotografías' (equipment-photo + install-photos), the price picker (Conceptos y precios / add-concept-button) and Firmas (client + technician). Filling client-name-input and tapping save-only-button creates the report and navigates back to /home; the report then appears in /reports with the 'ECOFROG' tag next to 'Revisión Ecofrog'. No red-screen or JS pageerrors during the run.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Pre-existing RN-web deprecation warnings 'shadow* style props are deprecated. Use boxShadow.' Reference: /app/frontend/src/theme"},
+      {"component": "props.pointerEvents", "issue": "Pre-existing 'props.pointerEvents is deprecated. Use style.pointerEvents' from Modal backdrop. Reference: /app/frontend/src/components/ClientSearchModal.tsx"},
+      {"component": "Animated.useNativeDriver", "issue": "Pre-existing 'useNativeDriver is not supported' warning on collapsible section animations on web. Reference: /app/frontend/app/(app)/home.tsx"}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_aquona_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "No functional issues detected in iteration 4. Signature capture and PDF/Infoges upload paths still require a native build to fully exercise on device.",
+    "Optional polish (carry-over): migrate style.pointerEvents and shadow.* tokens to non-deprecated APIs to silence RN-web warnings."
+  ],
+  "critical_code_review_comments": [
+    "backend/templates_config.py: new 'ecofrog_revision' template correctly added with category='ecofrog', image='ozono' and 6 sections matching the review request (marca_modelo, 8 op_* checklists, estado_final with 4 options, accesibilidad_equipo checkbox, nivel_redox decimal).",
+    "backend/server.py: GET /templates now initializes grouped dict with keys instalaciones/revisiones/ecofrog and uses setdefault so any future categories won't break; ReportCreate.category is a free string, so 'ecofrog' persists without changes.",
+    "frontend/app/(app)/home.tsx: SECTION_META extended with 'ecofrog' entry and expanded state includes 'ecofrog:false'; grouped data type updated to include ecofrog TItem[].",
+    "frontend/app/(app)/reports.tsx: category-to-tag mapping correctly renders 'ECOFROG' for item.category==='ecofrog'.",
+    "frontend/src/pdf.ts: machineHtml is emitted before section rendering, embedding the device image in the exported PDF (verified by code inspection; native run required for real PDF export)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_aquona_api.py (updated TestTemplates.test_get_templates_grouped to expect 7+2+1 groups incl. 'ecofrog'; added TestTemplates.test_ecofrog_revision_full and TestEcofrogReport.test_create_and_get_ecofrog_report)"
+  ],
+  "success_rate": {"backend": "100% (42/42)", "frontend": "100% of testable web flows for iteration 4"},
+  "seed_data_creation": "None. Backend startup seeds MASTER/TECNICO users, 11 default prices and 5 demo clients (idempotent). Tests create TEST_-prefixed resources (users/prices/reports/clients) and clean up their own reports; a UI-created 'TEST Ecofrog UI Client' ecofrog report remains in the reports collection (harmless).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Public URL comes from EXPO_PUBLIC_BACKEND_URL in /app/frontend/.env. Run: pytest /app/backend/tests/test_aquona_api.py -v (42 tests, ~7s). Credentials in /app/memory/test_credentials.md. Key testIDs for iteration 4 flow: login-email-input, login-password-input, login-submit-button, section-toggle-{instalaciones|revisiones|revisión ecofrog}, template-card-ecofrog_revision, machine-image, search-client-button, opt-{key}-{option}, form-continue-button, client-name-input, add-concept-button, save-only-button, export-pdf-button, report-card-{id}. Integrations env keys (BC_* / INFOGES_*) intentionally empty.",
+  "rca_of_issue": "N/A — no bugs found in iteration 4. All 8 review-request feature checks pass end-to-end."
+}
