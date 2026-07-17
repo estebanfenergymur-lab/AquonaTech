@@ -26,6 +26,19 @@ App corporativa móvil para técnicos de AQUONA (tratamiento de agua) para reali
 - PDF corporativo con logo AQUONA, secciones, tabla de conceptos/total y firmas.
 - Validado: 26/26 tests backend + flujos frontend (testing agent, sin bugs).
 
+### Iteración 2 (2026-06)
+- Fotos: foto del equipo (única) + fotos de la instalación (hasta 8), base64, incluidas en el PDF. Permisos cámara/galería con flujo contextual + Abrir Ajustes.
+- Base de clientes local (seed 5 demo) + búsqueda "Buscar cliente" que autocompleta el parte (nombre, dirección, población, teléfono, nº contrato/cliente, tipo financiado/contado). Alta rápida de cliente.
+- Adaptadores de integración listos (inactivos hasta configurar credenciales):
+  - Business Central (SaaS, OAuth2 Azure AD): lectura de clientes; se activa con BC_TENANT_ID/BC_CLIENT_ID/BC_CLIENT_SECRET/BC_API_BASE_URL/BC_COMPANY_ID. Si está configurado, /api/clients busca en BC con fallback local.
+  - Infoges-c: subida del parte (PDF base64) autenticando con usuario/contraseña del técnico; se activa con INFOGES_BASE_URL/INFOGES_REPORT_ENDPOINT. Endpoint POST /api/reports/{id}/send-infoges (400 claro si no configurado).
+- GET /api/integrations/status para que el frontend sepa qué integraciones están activas.
+- Validado: 38/38 tests backend + flujos frontend (testing agent, sin bugs).
+
+## Pendiente de credenciales (usuario)
+- Business Central: Tenant ID, Client ID, Client Secret, API base URL (env de producción), Company ID (rellenar en .env / panel de Secrets tras desplegar).
+- Infoges-c: base URL + endpoint de subida + esquema de auth; usuario/contraseña por técnico (se piden en la app al enviar).
+
 ## Backlog
 - P1: Selección de modelo en Fuentes (Rialta/Pacific/Marea) como desplegable; fecha con date-picker nativo.
 - P1: Validación de campos obligatorios antes de continuar.
