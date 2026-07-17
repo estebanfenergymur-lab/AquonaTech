@@ -75,6 +75,38 @@ export const api = {
     });
     return handle(res);
   },
+  async getEcofrogTasks() {
+    const res = await fetch(`${API}/ecofrog-tasks`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async createEcofrogTask(body: { label: string }) {
+    const res = await fetch(`${API}/ecofrog-tasks`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async updateEcofrogTask(id: string, body: { label: string }) {
+    const res = await fetch(`${API}/ecofrog-tasks/${id}`, { method: "PUT", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async deleteEcofrogTask(id: string) {
+    const res = await fetch(`${API}/ecofrog-tasks/${id}`, { method: "DELETE", headers: await authHeaders() });
+    return handle(res);
+  },
+  async getResources() {
+    const res = await fetch(`${API}/resources`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async createResource(body: any) {
+    const res = await fetch(`${API}/resources`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async updateResource(id: string, body: any) {
+    const res = await fetch(`${API}/resources/${id}`, { method: "PUT", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async deleteResource(id: string) {
+    const res = await fetch(`${API}/resources/${id}`, { method: "DELETE", headers: await authHeaders() });
+    return handle(res);
+  },
   async getTemplates() {
     const res = await fetch(`${API}/templates`, { headers: await authHeaders() });
     return handle(res);

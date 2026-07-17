@@ -1,0 +1,39 @@
+{
+  "summary": "Iteration 5 validated end-to-end. Backend: 57/57 pytest cases pass (previous 42 regression + 15 new). GET /api/templates now returns {instalaciones:7, revisiones:7, ecofrog:1} with every template exposing a non-null image. All 5 NEW revision templates verified: fuentes_rev (modelo ['Rialta','Rialta XS','Pacific','Pacific XS','Marea','Fresh','Fresh XS']), oslo_rev (image=osmosis, sections Datos del cliente + Elementos a revisar o sustituir), osmosis_rev (modelo ['RIO','Rainbow','Vyrta','Rain','8G','Gold Pro','I-Pure']), osmosis_gold_rev (adds vaciado_sistema + tres_vaciados keys), ozono_rev (image=ozono, 'Desperfectos de conexiones' section has exactly 7 Bien/Mal checklists — transformador, llave_corte, grifo, selector, manguera, latiguillos, carcasa — and 'Cambio de filtros' section contains estado_filtro ['Rosa','Morado','Azul'] and cambio_filtros ['Sí','No']). Ecofrog tasks CRUD: GET returns 8 seeded tasks (auth required), POST as MASTER creates a task AND it appears immediately in GET /api/templates/ecofrog_revision under 'Operaciones de mantenimiento', PUT edits the label (also reflected in template), DELETE removes it (gone from template); TECNICO gets 403 on POST/PUT/DELETE. Resources CRUD: GET returns list (auth required, works for TECNICO), MASTER can POST manual & video, PUT edit, DELETE; TECNICO gets 403 on POST/PUT/DELETE and 200 on GET. Regression re-verified: master/tecnico login, MASTER-only prices CRUD, MASTER-only user register, tech/master reports ownership rules, clients search q=gar/CLI-1002/CT-2047, integrations/status returns {business_central:false, infoges:false}, send-infoges → 400 'Infoges-c aún no está configurado…'. Frontend (Expo web 390x844): MASTER home shows all 6 shortcuts (reports-shortcut, intranet-shortcut, help-shortcut, prices-shortcut, users-shortcut, ecofrog-tasks-shortcut); TECNICO home shows only reports/intranet/help (prices/users/ecofrog-tasks correctly hidden). Revisiones section, when expanded on master home, lists all 7 template cards with the correct testIDs (template-card-orion_2_0, orion_antical, fuentes_rev, oslo_rev, osmosis_rev, osmosis_gold_rev, ozono_rev), each with its machine thumbnail. Opening template-card-ozono_rev renders 7 'Bien' + 7 'Mal' options, the 'Desperfectos de conexiones' section and 'Cambio de filtros' section (2 matches for filter-related fields). Help screen (help-shortcut): master sees the empty-state + add-resource-fab and the new-resource modal opens with resource-title-input, resource-url-input, resource-type-manual/video toggles and resource-save-button; tecnico sees the same screen with a DIFFERENT empty state ('Aún no hay manuales ni vídeos disponibles.') and NO add-resource-fab (confirmed via is_visible=False). Ecofrog-tasks screen (ecofrog-tasks-shortcut, master only): add-task-fab present, modal exposes task-label-input + task-save-button; task-row-* rows render for the 8 seeded tasks. No RN red-screen or JS pageerror during the run — only pre-existing shadow*/useNativeDriver/pointerEvents RN-web deprecation warnings.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Pre-existing RN-web deprecation warning 'shadow* style props are deprecated. Use boxShadow.' (carry-over from iteration 4). Reference: /app/frontend/src/theme"},
+      {"component": "Animated.useNativeDriver", "issue": "Pre-existing 'useNativeDriver is not supported' JS warning on the collapsible section animations (carry-over). Reference: /app/frontend/app/(app)/home.tsx"},
+      {"component": "props.pointerEvents", "issue": "Pre-existing 'props.pointerEvents is deprecated. Use style.pointerEvents' Modal warning (carry-over). Reference: /app/frontend/src/components/ClientSearchModal.tsx"}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_aquona_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "No functional issues found in iteration 5. All 5 new revision templates, Ecofrog task CRUD (+ dynamic template injection) and Resources CRUD behave exactly per spec on both roles.",
+    "Optional polish (carry-over): migrate shadow.* / style.pointerEvents / useNativeDriver deprecated APIs to silence RN-web warnings — no functional impact."
+  ],
+  "critical_code_review_comments": [
+    "backend/templates_config.py: 5 new revision templates added (fuentes_rev, oslo_rev, osmosis_rev, osmosis_gold_rev, ozono_rev). OSMOSIS_REV_ELEMENTS and OZONO_REV_PARTS factored as reusable lists (good DRY). Ozono revision correctly uses ['Bien','Mal'] options via _cl helper.",
+    "backend/server.py: GET /templates/ecofrog_revision dynamically injects DB-backed ecofrog_tasks into the 'Operaciones de mantenimiento' section using copy.deepcopy on the template (avoids mutating the module-level TEMPLATES list — good). Fallback to hard-coded op_* fields when db.ecofrog_tasks is empty is preserved.",
+    "backend/server.py: /api/ecofrog-tasks and /api/resources endpoints correctly enforce require_master for POST/PUT/DELETE and get_current_user for GET. _id is excluded from responses. seed() inserts the 8 DEFAULT_ECOFROG_TASKS idempotently.",
+    "frontend/app/(app)/help.tsx & ecofrog-tasks.tsx: both screens correctly gate FAB visibility on user role and expose the required testIDs (add-resource-fab, resource-*, add-task-fab, task-*). Delete uses window.confirm/Alert path.",
+    "frontend/app/(app)/home.tsx: master shortcuts include the two new entries (help-shortcut for both roles, ecofrog-tasks-shortcut master-only) as required.",
+    "Minor: consider adding server-side URL validation on ResourceCreate.url (currently accepts any string). Not blocking for iteration 5."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_aquona_api.py (added TestIteration5Revisions with 5 tests for new revision templates, TestEcofrogTasks with 5 tests for tasks CRUD + dynamic template injection, TestResources with 5 tests for resources CRUD; updated TestTemplates.test_get_templates_grouped to expect 7 revisiones and the 5 new IDs)."
+  ],
+  "success_rate": {"backend": "100% (57/57)", "frontend": "100% of iteration-5 web flows verified (shortcuts, revision cards, ozono Bien/Mal, help/ecofrog-tasks screens, role gating)"},
+  "seed_data_creation": "None. Backend startup seeds MASTER/TECNICO users, 11 default prices, 5 demo clients and 8 default ecofrog_tasks (all idempotent). Tests prefix data with TEST_ and self-clean; a UI-created 'TEST UI Manual X' resource and 'TEST UI Task' ecofrog task were deleted after creation.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Public URL from EXPO_PUBLIC_BACKEND_URL in /app/frontend/.env. Run: `pytest /app/backend/tests/test_aquona_api.py -v` (57 tests, ~11s). Credentials in /app/memory/test_credentials.md. Key iteration-5 testIDs: help-shortcut, ecofrog-tasks-shortcut, add-resource-fab, resource-title-input, resource-url-input, resource-type-manual, resource-type-video, resource-save-button, resource-{id}, resource-edit-{id}, resource-delete-{id}, add-task-fab, task-label-input, task-save-button, task-row-{id}, task-delete-{id}, template-card-{fuentes_rev|oslo_rev|osmosis_rev|osmosis_gold_rev|ozono_rev}. Note: resource-save-button and task-save-button sometimes sit below the fold at 390x844 in the RN-web modal footer — use `page.evaluate` or scroll_into_view_if_needed if force click complains about 'Element is outside viewport'. Business Central and Infoges-c intentionally remain unconfigured.",
+  "rca_of_issue": "N/A — no bugs found in iteration 5. All 9 review-request feature bullets pass end-to-end (backend + web frontend)."
+}

@@ -13,8 +13,9 @@ from datetime import datetime, timezone, timedelta
 from passlib.context import CryptContext
 import jwt
 
-from templates_config import TEMPLATES, DEFAULT_PRICES
+from templates_config import TEMPLATES, DEFAULT_PRICES, DEFAULT_ECOFROG_TASKS
 import integrations
+import copy
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -252,8 +253,115 @@ async def get_templates(user: dict = Depends(get_current_user)):
 async def get_template(template_id: str, user: dict = Depends(get_current_user)):
     for t in TEMPLATES:
         if t["id"] == template_id:
-            return t
+            tpl = copy.deepcopy(t)
+            if template_id == "ecofrog_revision":
+                tasks = await db.ecofrog_tasks.find().sort("order", 1).to_list(300)
+                if tasks:
+                    fields = [
+                        {"key": "op_" + task["id"], "label": task["label"],
+                         "type": "checklist", "options": ["Realizada", "No", "N.A."]}
+                        for task in tasks
+                    ]
+                    for sec in tpl["sections"]:
+                        if sec["title"] == "Operaciones de mantenimiento":
+                            sec["fields"] = fields
+            return tpl
     raise HTTPException(status_code=404, detail="Plantilla no encontrada")
+
+
+# ---------------- Ecofrog maintenance tasks (Master editable) ----------------
+class EcofrogTask(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    label: str
+    order: int = 0
+
+
+class TaskCreate(BaseModel):
+    label: str
+    order: Optional[int] = None
+
+
+@api_router.get("/ecofrog-tasks", response_model=List[EcofrogTask])
+async def get_ecofrog_tasks(user: dict = Depends(get_current_user)):
+    tasks = await db.ecofrog_tasks.find().sort("order", 1).to_list(300)
+    return [EcofrogTask(**{k: v for k, v in t.items() if k != "_id"}) for t in tasks]
+
+
+@api_router.post("/ecofrog-tasks", response_model=EcofrogTask)
+async def create_ecofrog_task(req: TaskCreate, master: dict = Depends(require_master)):
+    count = await db.ecofrog_tasks.count_documents({})
+    item = EcofrogTask(label=req.label.strip(), order=req.order if req.order is not None else count)
+    await db.ecofrog_tasks.insert_one(item.dict())
+    return item
+
+
+@api_router.put("/ecofrog-tasks/{task_id}", response_model=EcofrogTask)
+async def update_ecofrog_task(task_id: str, req: TaskCreate, master: dict = Depends(require_master)):
+    existing = await db.ecofrog_tasks.find_one({"id": task_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
+    update = {"label": req.label.strip()}
+    if req.order is not None:
+        update["order"] = req.order
+    await db.ecofrog_tasks.update_one({"id": task_id}, {"$set": update})
+    existing.update(update)
+    return EcofrogTask(**{k: v for k, v in existing.items() if k != "_id"})
+
+
+@api_router.delete("/ecofrog-tasks/{task_id}")
+async def delete_ecofrog_task(task_id: str, master: dict = Depends(require_master)):
+    res = await db.ecofrog_tasks.delete_one({"id": task_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
+    return {"ok": True}
+
+
+# ---------------- Help resources (manuals & videos, Master managed) ----------------
+class Resource(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    type: str = "manual"   # 'manual' | 'video'
+    url: str
+    description: Optional[str] = ""
+    created_at: str = Field(default_factory=now_iso)
+
+
+class ResourceCreate(BaseModel):
+    title: str
+    type: str = "manual"
+    url: str
+    description: Optional[str] = ""
+
+
+@api_router.get("/resources", response_model=List[Resource])
+async def get_resources(user: dict = Depends(get_current_user)):
+    items = await db.resources.find().sort("created_at", -1).to_list(500)
+    return [Resource(**{k: v for k, v in r.items() if k != "_id"}) for r in items]
+
+
+@api_router.post("/resources", response_model=Resource)
+async def create_resource(req: ResourceCreate, master: dict = Depends(require_master)):
+    item = Resource(**req.dict())
+    await db.resources.insert_one(item.dict())
+    return item
+
+
+@api_router.put("/resources/{res_id}", response_model=Resource)
+async def update_resource(res_id: str, req: ResourceCreate, master: dict = Depends(require_master)):
+    existing = await db.resources.find_one({"id": res_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Recurso no encontrado")
+    await db.resources.update_one({"id": res_id}, {"$set": req.dict()})
+    existing.update(req.dict())
+    return Resource(**{k: v for k, v in existing.items() if k != "_id"})
+
+
+@api_router.delete("/resources/{res_id}")
+async def delete_resource(res_id: str, master: dict = Depends(require_master)):
+    res = await db.resources.delete_one({"id": res_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Recurso no encontrado")
+    return {"ok": True}
 
 
 # ---------------- Prices routes ----------------
@@ -438,6 +546,11 @@ async def seed():
             item = ClientItem(**c, source="local")
             await db.clients.insert_one(item.dict())
         logger.info(f"Seeded {len(demo_clients)} demo clients")
+
+    if await db.ecofrog_tasks.count_documents({}) == 0:
+        for i, label in enumerate(DEFAULT_ECOFROG_TASKS):
+            await db.ecofrog_tasks.insert_one({"id": str(uuid.uuid4()), "label": label, "order": i})
+        logger.info(f"Seeded {len(DEFAULT_ECOFROG_TASKS)} ecofrog tasks")
 
 
 @app.on_event("startup")

@@ -188,6 +188,16 @@ export default function Home() {
               Intranet
             </AppText>
           </Pressable>
+          <Pressable
+            testID="help-shortcut"
+            style={styles.quick}
+            onPress={() => router.push("/(app)/help")}
+          >
+            <Ionicons name="help-buoy-outline" size={22} color={colors.brand} />
+            <AppText weight="medium" size={13} color={colors.onSurface}>
+              Ayuda
+            </AppText>
+          </Pressable>
           {isMaster && (
             <Pressable
               testID="prices-shortcut"
@@ -209,6 +219,18 @@ export default function Home() {
               <Ionicons name="people-outline" size={22} color={colors.brandDark} />
               <AppText weight="medium" size={13} color={colors.onSurface}>
                 Usuarios
+              </AppText>
+            </Pressable>
+          )}
+          {isMaster && (
+            <Pressable
+              testID="ecofrog-tasks-shortcut"
+              style={styles.quick}
+              onPress={() => router.push("/(app)/ecofrog-tasks")}
+            >
+              <Ionicons name="build-outline" size={22} color={colors.gold} />
+              <AppText weight="medium" size={13} color={colors.onSurface}>
+                Tareas Ecofrog
               </AppText>
             </Pressable>
           )}

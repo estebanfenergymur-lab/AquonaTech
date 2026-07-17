@@ -72,13 +72,14 @@ class TestTemplates:
         assert r.status_code == 200
         data = r.json()
         assert "instalaciones" in data and "revisiones" in data and "ecofrog" in data
-        # Iteration 4: 7 instalaciones + 2 revisiones + 1 ecofrog
+        # Iteration 5: 7 instalaciones + 7 revisiones + 1 ecofrog
         assert len(data["instalaciones"]) == 7, f"expected 7 instalaciones got {len(data['instalaciones'])}"
-        assert len(data["revisiones"]) == 2, f"expected 2 revisiones got {len(data['revisiones'])}"
+        assert len(data["revisiones"]) == 7, f"expected 7 revisiones got {len(data['revisiones'])}"
         assert len(data["ecofrog"]) == 1, f"expected 1 ecofrog got {len(data['ecofrog'])}"
         ids = {t["id"] for t in data["instalaciones"] + data["revisiones"] + data["ecofrog"]}
         expected = {"orion_2_0", "orion_antical", "orion_2_0_inst", "black_star",
-                    "osmosis", "oslo", "fuentes", "smart_water", "ozono", "ecofrog_revision"}
+                    "osmosis", "oslo", "fuentes", "smart_water", "ozono", "ecofrog_revision",
+                    "fuentes_rev", "oslo_rev", "osmosis_rev", "osmosis_gold_rev", "ozono_rev"}
         assert expected == ids, f"missing/unexpected ids: got {ids}"
         # Each template exposes a non-null 'image' key
         for t in data["instalaciones"] + data["revisiones"] + data["ecofrog"]:
@@ -528,3 +529,204 @@ class TestReportsPhotosInfoges:
         if rid:
             r = s.delete(f"{API}/reports/{rid}", headers=h(tech_token), timeout=15)
             assert r.status_code == 200
+
+
+# ---------- Iteration 5: New revision templates ----------
+class TestIteration5Revisions:
+    def test_fuentes_rev_full(self, s, tech_token):
+        r = s.get(f"{API}/templates/fuentes_rev", headers=h(tech_token), timeout=15)
+        assert r.status_code == 200, r.text
+        t = r.json()
+        assert t["category"] == "revisiones"
+        assert t["image"] == "fuentes"
+        # find modelo checklist
+        modelo = None
+        for sec in t["sections"]:
+            for f in sec["fields"]:
+                if f.get("key") == "modelo":
+                    modelo = f
+        assert modelo and modelo["options"] == [
+            "Rialta", "Rialta XS", "Pacific", "Pacific XS", "Marea", "Fresh", "Fresh XS"
+        ]
+
+    def test_oslo_rev_full(self, s, tech_token):
+        r = s.get(f"{API}/templates/oslo_rev", headers=h(tech_token), timeout=15)
+        assert r.status_code == 200
+        t = r.json()
+        assert t["category"] == "revisiones" and t["image"] == "osmosis"
+        titles = [sec["title"] for sec in t["sections"]]
+        assert "Datos del cliente" in titles
+        assert "Elementos a revisar o sustituir" in titles
+
+    def test_osmosis_rev_full(self, s, tech_token):
+        t = s.get(f"{API}/templates/osmosis_rev", headers=h(tech_token), timeout=15).json()
+        modelo = None
+        for sec in t["sections"]:
+            for f in sec["fields"]:
+                if f.get("key") == "modelo":
+                    modelo = f
+        assert modelo and modelo["options"] == [
+            "RIO", "Rainbow", "Vyrta", "Rain", "8G", "Gold Pro", "I-Pure"
+        ]
+
+    def test_osmosis_gold_rev_full(self, s, tech_token):
+        t = s.get(f"{API}/templates/osmosis_gold_rev", headers=h(tech_token), timeout=15).json()
+        keys = {f["key"] for sec in t["sections"] for f in sec["fields"]}
+        assert "vaciado_sistema" in keys and "tres_vaciados" in keys
+
+    def test_ozono_rev_full(self, s, tech_token):
+        r = s.get(f"{API}/templates/ozono_rev", headers=h(tech_token), timeout=15)
+        assert r.status_code == 200
+        t = r.json()
+        titles = [sec["title"] for sec in t["sections"]]
+        assert "Desperfectos de conexiones" in titles
+        assert "Cambio de filtros" in titles
+        # Bien/Mal checklists in Desperfectos
+        desperfectos = [sec for sec in t["sections"] if sec["title"] == "Desperfectos de conexiones"][0]
+        assert len(desperfectos["fields"]) == 7
+        for f in desperfectos["fields"]:
+            assert f["type"] == "checklist" and f["options"] == ["Bien", "Mal"]
+        # Cambio de filtros
+        cambio = [sec for sec in t["sections"] if sec["title"] == "Cambio de filtros"][0]
+        keys = {f["key"] for f in cambio["fields"]}
+        assert "estado_filtro" in keys and "cambio_filtros" in keys
+
+
+# ---------- Iteration 5: Ecofrog tasks CRUD ----------
+class TestEcofrogTasks:
+    _tid = None
+
+    def test_get_tasks_seeded(self, s, tech_token):
+        r = s.get(f"{API}/ecofrog-tasks", headers=h(tech_token), timeout=15)
+        assert r.status_code == 200
+        tasks = r.json()
+        assert isinstance(tasks, list) and len(tasks) >= 8
+
+    def test_tech_cannot_create(self, s, tech_token):
+        r = s.post(f"{API}/ecofrog-tasks", headers=h(tech_token),
+                   json={"label": "TEST_forbidden_task"}, timeout=15)
+        assert r.status_code == 403
+
+    def test_tech_cannot_update(self, s, tech_token, master_token):
+        # create as master
+        r = s.post(f"{API}/ecofrog-tasks", headers=h(master_token),
+                   json={"label": "TEST_temp_task_x"}, timeout=15)
+        assert r.status_code == 200
+        tid = r.json()["id"]
+        rr = s.put(f"{API}/ecofrog-tasks/{tid}", headers=h(tech_token),
+                   json={"label": "hacked"}, timeout=15)
+        assert rr.status_code == 403
+        # cleanup
+        s.delete(f"{API}/ecofrog-tasks/{tid}", headers=h(master_token), timeout=15)
+
+    def test_tech_cannot_delete(self, s, tech_token, master_token):
+        r = s.post(f"{API}/ecofrog-tasks", headers=h(master_token),
+                   json={"label": "TEST_temp_task_y"}, timeout=15)
+        tid = r.json()["id"]
+        rr = s.delete(f"{API}/ecofrog-tasks/{tid}", headers=h(tech_token), timeout=15)
+        assert rr.status_code == 403
+        s.delete(f"{API}/ecofrog-tasks/{tid}", headers=h(master_token), timeout=15)
+
+    def test_master_crud_and_template_injection(self, s, master_token, tech_token):
+        # Create
+        r = s.post(f"{API}/ecofrog-tasks", headers=h(master_token),
+                   json={"label": "TEST_extra_task"}, timeout=15)
+        assert r.status_code == 200
+        tid = r.json()["id"]
+        assert r.json()["label"] == "TEST_extra_task"
+
+        # Verify template dynamically includes it
+        tpl = s.get(f"{API}/templates/ecofrog_revision", headers=h(tech_token), timeout=15).json()
+        ops_section = [sec for sec in tpl["sections"] if sec["title"] == "Operaciones de mantenimiento"][0]
+        labels = [f["label"] for f in ops_section["fields"]]
+        assert "TEST_extra_task" in labels
+
+        # PUT edit
+        r2 = s.put(f"{API}/ecofrog-tasks/{tid}", headers=h(master_token),
+                   json={"label": "TEST_extra_task_edited"}, timeout=15)
+        assert r2.status_code == 200 and r2.json()["label"] == "TEST_extra_task_edited"
+
+        # Verify edit in template
+        tpl2 = s.get(f"{API}/templates/ecofrog_revision", headers=h(tech_token), timeout=15).json()
+        ops2 = [sec for sec in tpl2["sections"] if sec["title"] == "Operaciones de mantenimiento"][0]
+        labels2 = [f["label"] for f in ops2["fields"]]
+        assert "TEST_extra_task_edited" in labels2
+
+        # DELETE
+        r3 = s.delete(f"{API}/ecofrog-tasks/{tid}", headers=h(master_token), timeout=15)
+        assert r3.status_code == 200
+        # Confirm gone from template
+        tpl3 = s.get(f"{API}/templates/ecofrog_revision", headers=h(tech_token), timeout=15).json()
+        ops3 = [sec for sec in tpl3["sections"] if sec["title"] == "Operaciones de mantenimiento"][0]
+        labels3 = [f["label"] for f in ops3["fields"]]
+        assert "TEST_extra_task_edited" not in labels3
+
+
+# ---------- Iteration 5: Help resources CRUD ----------
+class TestResources:
+    def test_get_resources_auth(self, s, tech_token):
+        r = s.get(f"{API}/resources", headers=h(tech_token), timeout=15)
+        assert r.status_code == 200
+        assert isinstance(r.json(), list)
+
+    def test_get_resources_requires_auth(self, s):
+        r = s.get(f"{API}/resources", timeout=15)
+        assert r.status_code in (401, 403)
+
+    def test_tech_cannot_create(self, s, tech_token):
+        r = s.post(f"{API}/resources", headers=h(tech_token),
+                   json={"title": "TEST_forbidden", "type": "manual", "url": "https://x.com"}, timeout=15)
+        assert r.status_code == 403
+
+    def test_master_crud(self, s, master_token, tech_token):
+        # Create manual
+        m = s.post(f"{API}/resources", headers=h(master_token),
+                   json={"title": "TEST Manual", "type": "manual",
+                         "url": "https://example.com/manual.pdf",
+                         "description": "Test manual"}, timeout=15)
+        assert m.status_code == 200
+        manual = m.json()
+        assert manual["type"] == "manual" and manual["title"] == "TEST Manual"
+        mid = manual["id"]
+
+        # Create video
+        v = s.post(f"{API}/resources", headers=h(master_token),
+                   json={"title": "TEST Video", "type": "video",
+                         "url": "https://youtube.com/watch?v=abc"}, timeout=15)
+        assert v.status_code == 200
+        vid = v.json()["id"]
+
+        # Tech can GET
+        got = s.get(f"{API}/resources", headers=h(tech_token), timeout=15).json()
+        ids = {x["id"] for x in got}
+        assert mid in ids and vid in ids
+
+        # Tech cannot update
+        rr = s.put(f"{API}/resources/{mid}", headers=h(tech_token),
+                   json={"title": "hack", "type": "manual", "url": "x"}, timeout=15)
+        assert rr.status_code == 403
+
+        # Master update
+        up = s.put(f"{API}/resources/{mid}", headers=h(master_token),
+                   json={"title": "TEST Manual v2", "type": "manual",
+                         "url": "https://example.com/manual-v2.pdf"}, timeout=15)
+        assert up.status_code == 200 and up.json()["title"] == "TEST Manual v2"
+
+        # Tech cannot delete
+        td = s.delete(f"{API}/resources/{mid}", headers=h(tech_token), timeout=15)
+        assert td.status_code == 403
+
+        # Master delete both
+        d1 = s.delete(f"{API}/resources/{mid}", headers=h(master_token), timeout=15)
+        d2 = s.delete(f"{API}/resources/{vid}", headers=h(master_token), timeout=15)
+        assert d1.status_code == 200 and d2.status_code == 200
+
+        # Verify gone
+        after = s.get(f"{API}/resources", headers=h(master_token), timeout=15).json()
+        after_ids = {x["id"] for x in after}
+        assert mid not in after_ids and vid not in after_ids
+
+    def test_delete_notfound(self, s, master_token):
+        r = s.delete(f"{API}/resources/does-not-exist", headers=h(master_token), timeout=15)
+        assert r.status_code == 404
+

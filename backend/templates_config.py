@@ -19,6 +19,55 @@ CLIENTE_FIELDS = [
 REV_OPTS = ["Revisado", "Sustituido", "N.A."]
 
 
+def _cl(key, label, opts=None):
+    return {"key": key, "label": label, "type": "checklist", "options": opts or REV_OPTS}
+
+
+REV_CLIENTE = [
+    {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
+    {"key": "fecha", "label": "Fecha", "type": "date"},
+    {"key": "razon_social", "label": "Cliente / Razón social", "type": "text"},
+    {"key": "n_cliente", "label": "Nº Cliente", "type": "text"},
+    {"key": "direccion", "label": "Dirección instalación", "type": "text"},
+    {"key": "tel_movil", "label": "Teléfono", "type": "text", "keyboard": "phone"},
+]
+
+OSMOSIS_REV_ELEMENTS = [
+    {"key": "tds_red", "label": "T.D.S Agua red", "type": "text", "keyboard": "decimal"},
+    {"key": "tds_salida", "label": "T.D.S de salida", "type": "text", "keyboard": "decimal"},
+    {"key": "n_serie", "label": "Nº serie del dispositivo", "type": "text"},
+    _cl("desinfeccion_peroxido", "Desinfección con peróxido"),
+    _cl("corte_latiguillo", "Corte en latiguillo de conexión"),
+    _cl("niveles_ent_sal", "Comprobación niveles ENT/SAL"),
+    _cl("cierre_llave", "Cierre sistema llave paso de alimentación"),
+    _cl("comprob_llave", "Comprob. estado llave de paso de alimentación"),
+    _cl("pivotes", "Colocación de pivotes de montaje de los filtros"),
+    _cl("electrovalvulas", "Comprob. de electro válvulas y bomba impulsora"),
+    _cl("nuevos_filtros", "Colocación de nuevos filtros"),
+    _cl("nueva_membrana", "Colocación de nueva membrana"),
+    _cl("puesta_marcha", "Puesta en marcha en general"),
+    _cl("revision_general", "Revisión general de todo el sistema"),
+    _cl("collarin", "Revisión collarín desagüe"),
+    _cl("estanqueidad", "Comprobación de estanqueidad del sistema"),
+    _cl("estado_conservacion", "Estado de conservación del sistema (Recomd.)"),
+]
+
+OZONO_REV_PARTS = [
+    _cl(k, l, ["Bien", "Mal"]) for k, l in [
+        ("transformador", "Transformador"), ("llave_corte", "Llave de corte"),
+        ("grifo", "Grifo"), ("selector", "Selector"), ("manguera", "Manguera"),
+        ("latiguillos", "Latiguillos"), ("carcasa", "Carcasa"),
+    ]
+]
+
+DEFAULT_ECOFROG_TASKS = [
+    "Limpieza general", "Limpieza de filtro / prefiltro", "Comprobación del nivel Redox",
+    "Revisión de sonda / electrodo", "Revisión de la bomba dosificadora",
+    "Comprobación de fugas y conexiones", "Verificación de programación / temporizador",
+    "Comprobación de producción de ozono",
+]
+
+
 def _materials(names):
     return [{"key": "mat_" + str(i), "label": n, "type": "checkbox"} for i, n in enumerate(names)]
 
@@ -339,6 +388,69 @@ TEMPLATES = [
                 {"key": "estado_final", "label": "Estado final", "type": "checklist", "options": ["Equipo operativo", "Operativo con observaciones", "Requiere intervención", "Fuera de garantía"]},
                 {"key": "observaciones_finales", "label": "Observaciones finales", "type": "textarea"},
             ]},
+        ],
+    },
+    {
+        "id": "fuentes_rev", "name": "Fuentes", "subtitle": "Parte de revisión",
+        "category": "revisiones", "image": "fuentes",
+        "sections": [
+            {"title": "Datos del cliente", "fields": [
+                _cl("modelo", "Modelo", ["Rialta", "Rialta XS", "Pacific", "Pacific XS", "Marea", "Fresh", "Fresh XS"]),
+            ] + REV_CLIENTE},
+            {"title": "Elementos a revisar o sustituir", "fields": OSMOSIS_REV_ELEMENTS},
+            {"title": "Observaciones", "fields": [OBS]},
+        ],
+    },
+    {
+        "id": "oslo_rev", "name": "OSLO Ósmosis", "subtitle": "Parte de revisión",
+        "category": "revisiones", "image": "osmosis",
+        "sections": [
+            {"title": "Datos del cliente", "fields": REV_CLIENTE},
+            {"title": "Elementos a revisar o sustituir", "fields": OSMOSIS_REV_ELEMENTS},
+            {"title": "Observaciones", "fields": [OBS]},
+        ],
+    },
+    {
+        "id": "osmosis_rev", "name": "Ósmosis", "subtitle": "Parte de revisión",
+        "category": "revisiones", "image": "osmosis",
+        "sections": [
+            {"title": "Datos del cliente", "fields": [
+                _cl("modelo", "Modelo", ["RIO", "Rainbow", "Vyrta", "Rain", "8G", "Gold Pro", "I-Pure"]),
+            ] + REV_CLIENTE},
+            {"title": "Elementos a revisar o sustituir", "fields": OSMOSIS_REV_ELEMENTS},
+            {"title": "Observaciones", "fields": [OBS]},
+        ],
+    },
+    {
+        "id": "osmosis_gold_rev", "name": "Ósmosis GOLD", "subtitle": "Parte de revisión",
+        "category": "revisiones", "image": "osmosis",
+        "sections": [
+            {"title": "Datos del cliente", "fields": REV_CLIENTE},
+            {"title": "Elementos a revisar o sustituir", "fields": OSMOSIS_REV_ELEMENTS + [
+                _cl("vaciado_sistema", "Vaciado del sistema"),
+                _cl("tres_vaciados", "3 vaciados depósito (Recomd.)"),
+            ]},
+            {"title": "Observaciones", "fields": [OBS]},
+        ],
+    },
+    {
+        "id": "ozono_rev", "name": "Ozono", "subtitle": "Parte de revisión",
+        "category": "revisiones", "image": "ozono",
+        "sections": [
+            {"title": "Datos del cliente", "fields": [
+                _cl("modelo", "Modelo", ["Dual Clean", "Dual Tech", "Elektra"]),
+            ] + REV_CLIENTE},
+            {"title": "Datos del dispositivo", "fields": [
+                _cl("empresa_instaladora", "Empresa instaladora", ["Montado por Supernova", "Ajeno a Supernova"]),
+                {"key": "n_serie", "label": "Nº serie", "type": "text"},
+                {"key": "nivel_redox", "label": 'Nivel Redox "Mv"', "type": "text", "keyboard": "decimal"},
+            ]},
+            {"title": "Desperfectos de conexiones", "fields": OZONO_REV_PARTS},
+            {"title": "Cambio de filtros", "fields": [
+                _cl("estado_filtro", "Estado del filtro cambiado", ["Rosa", "Morado", "Azul"]),
+                _cl("cambio_filtros", "Cambio de filtros", ["Sí", "No"]),
+            ]},
+            {"title": "Observaciones", "fields": [OBS]},
         ],
     },
 ]
