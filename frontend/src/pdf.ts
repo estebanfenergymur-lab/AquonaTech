@@ -24,12 +24,17 @@ export function buildReportHtml(opts: {
   clientSignature?: string | null;
   techSignature?: string | null;
   techName?: string;
+  paymentMethod?: string | null;
+  datafonoPhoto?: string | null;
   equipmentPhoto?: string | null;
   photos?: string[];
 }): string {
   const { template, values, lineItems, clientSignature, techSignature, techName } = opts;
+  const clientName = opts.clientName;
   const equipmentPhoto = opts.equipmentPhoto;
   const photos = opts.photos || [];
+  const paymentMethod = opts.paymentMethod;
+  const datafonoPhoto = opts.datafonoPhoto;
 
   const sectionsHtml = template.sections
     .map((sec) => {
@@ -65,10 +70,11 @@ export function buildReportHtml(opts: {
       </table></div>`
     : "";
 
-  const sig = (title: string, data?: string | null) =>
+  const sig = (title: string, name: string | undefined, data?: string | null) =>
     `<div class="sig"><div class="sig-title">${title}</div>
       ${data ? `<img src="${data}" class="sig-img"/>` : `<div class="sig-empty"></div>`}
-      <div class="sig-line"></div></div>`;
+      <div class="sig-line"></div>
+      ${name ? `<div class="sig-name">${esc(name)}</div>` : ""}</div>`;
 
   const today = new Date().toLocaleDateString("es-ES");
 
@@ -82,6 +88,13 @@ export function buildReportHtml(opts: {
         <div class="gallery">${photos.map((p) => `<img src="${p}" class="gal-img"/>`).join("")}</div></div>`
     : "";
 
+  const paymentHtml = paymentMethod
+    ? `<div class="section"><div class="section-title">Forma de pago</div>
+        <table class="fields"><tr><td class="k">Método</td><td class="v">${
+          paymentMethod === "tarjeta" ? "Tarjeta" : "Efectivo"
+        }</td></tr></table>
+        ${datafonoPhoto ? `<div style="margin-top:8px;"><div style="font-size:12px;color:#3A5568;margin-bottom:4px;">Boleta del datáfono</div><img src="${datafonoPhoto}" class="equip-img"/></div>` : ""}</div>`
+    : "";
   const machineImg = template.image && MACHINE_IMAGES[template.image] ? MACHINE_IMAGES[template.image] : null;
   const machineHtml = machineImg
     ? `<div class="machine"><img src="${machineImg}" class="machine-img"/></div>`
@@ -127,6 +140,7 @@ export function buildReportHtml(opts: {
     .sig-img { height:70px; object-fit:contain; }
     .sig-empty { height:70px; }
     .sig-line { border-top:1px solid #94AEC4; margin-top:4px; }
+    .sig-name { font-size:12px; color:#0F2438; font-weight:600; margin-top:4px; }
     .equip-img { max-height:220px; max-width:100%; border-radius:8px; border:1px solid #E2ECF4; }
     .gallery { display:flex; flex-wrap:wrap; gap:8px; }
     .gal-img { width:31%; height:120px; object-fit:cover; border-radius:6px; border:1px solid #E2ECF4; }
@@ -150,10 +164,11 @@ export function buildReportHtml(opts: {
     ${resumenHtml}
     ${equipmentHtml}
     ${pricingHtml}
+    ${paymentHtml}
     ${photosHtml}
     <div class="sigs">
-      ${sig("Vº Bº Cliente", clientSignature)}
-      ${sig(`Montador${techName ? " · " + esc(techName) : ""}`, techSignature)}
+      ${sig("Vº Bº Cliente", clientName, clientSignature)}
+      ${sig("Montador", techName, techSignature)}
     </div>
     <div class="footer">AQUONA · Documento generado desde la app de servicio técnico</div>
   </body></html>`;

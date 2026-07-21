@@ -10,18 +10,23 @@ export default function SignaturePad({
   value,
   onChange,
   testID,
+  onBegin,
+  onEnd,
 }: {
   label: string;
   value: string | null;
   onChange: (base64: string | null) => void;
   testID?: string;
+  onBegin?: () => void;
+  onEnd?: () => void;
 }) {
   const ref = useRef<any>(null);
 
   const style = `.m-signature-pad {box-shadow: none; border: none; margin:0;}
     .m-signature-pad--body {border: none;}
+    .m-signature-pad--body canvas {width:100% !important; height:100% !important;}
     .m-signature-pad--footer {display: none; margin: 0px;}
-    body,html {width: 100%; height: 100%; margin:0; padding:0;}`;
+    body,html {width: 100%; height: 100%; margin:0; padding:0; overflow:hidden; touch-action:none;}`;
 
   return (
     <View style={styles.wrap} testID={testID}>
@@ -48,11 +53,16 @@ export default function SignaturePad({
           ref={ref}
           onOK={(sig: string) => onChange(sig)}
           onEmpty={() => onChange(null)}
-          onEnd={() => ref.current?.readSignature()}
+          onBegin={() => onBegin?.()}
+          onEnd={() => {
+            onEnd?.();
+            ref.current?.readSignature();
+          }}
           webStyle={style}
           backgroundColor="rgba(255,255,255,1)"
           penColor={colors.brandDark}
           descriptionText=""
+          scrollable={false}
           autoClear={false}
         />
         {!value && (

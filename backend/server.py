@@ -161,6 +161,9 @@ class ReportCreate(BaseModel):
     client_signature: Optional[str] = None
     technician_signature: Optional[str] = None
     client_name: Optional[str] = None
+    technician_name: Optional[str] = None
+    payment_method: Optional[str] = None      # 'efectivo' | 'tarjeta'
+    datafono_photo: Optional[str] = None
     equipment_photo: Optional[str] = None
     photos: List[str] = []
 
@@ -177,6 +180,9 @@ class ReportPublic(BaseModel):
     client_signature: Optional[str] = None
     technician_signature: Optional[str] = None
     client_name: Optional[str] = None
+    technician_name: Optional[str] = None
+    payment_method: Optional[str] = None
+    datafono_photo: Optional[str] = None
     equipment_photo: Optional[str] = None
     photos: List[str] = []
     created_by: str

@@ -35,8 +35,12 @@ export default function Summary() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [clientName, setClientName] = useState<string>("");
+  const [techName, setTechName] = useState<string>("");
   const [clientSig, setClientSig] = useState<string | null>(null);
   const [techSig, setTechSig] = useState<string | null>(null);
+  const [signing, setSigning] = useState(false);
+  const [payment, setPayment] = useState<string>("");
+  const [datafonoPhoto, setDatafonoPhoto] = useState<string[]>([]);
   const [equipmentPhoto, setEquipmentPhoto] = useState<string[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
   const [aiSummary, setAiSummary] = useState("");
@@ -69,6 +73,7 @@ export default function Summary() {
       return;
     }
     setClientName(values?.razon_social || "");
+    setTechName(user?.name || "");
     api.getPrices().then(setPrices).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -102,6 +107,9 @@ export default function Summary() {
     setSaving(true);
     try {
       const finalValues = aiSummary ? { ...values, resumen_ia: aiSummary } : values;
+      const isRevision = template.category === "revisiones";
+      const paymentMethod = isRevision && payment ? payment : null;
+      const datafono = paymentMethod === "tarjeta" ? datafonoPhoto[0] || null : null;
       const body = {
         template_id: template.id,
         template_name: template.name,
@@ -118,6 +126,9 @@ export default function Summary() {
         client_signature: clientSig,
         technician_signature: techSig,
         client_name: clientName,
+        technician_name: techName,
+        payment_method: paymentMethod,
+        datafono_photo: datafono,
         equipment_photo: equipmentPhoto[0] || null,
         photos,
       };
@@ -130,7 +141,9 @@ export default function Summary() {
           clientName,
           clientSignature: clientSig,
           techSignature: techSig,
-          techName: user?.name,
+          techName: techName || user?.name,
+          paymentMethod,
+          datafonoPhoto: datafono,
           equipmentPhoto: equipmentPhoto[0] || null,
           photos,
         });
@@ -168,6 +181,7 @@ export default function Summary() {
         contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + 40 }}
         bottomOffset={20}
         keyboardShouldPersistTaps="handled"
+        scrollEnabled={!signing}
       >
         {/* Pricing */}
         <Card style={{ marginBottom: spacing.lg }}>
@@ -228,7 +242,47 @@ export default function Summary() {
           )}
         </Card>
 
-        {/* AI summary */}
+        {/* Payment method (only for Revisiones) */}
+        {template.category === "revisiones" && (
+          <Card style={{ marginBottom: spacing.lg }}>
+            <AppText weight="displaySemiBold" size={16} color={colors.onSurface} style={{ marginBottom: spacing.sm }}>
+              Forma de pago
+            </AppText>
+            <View style={styles.payRow}>
+              {[
+                { k: "efectivo", l: "Efectivo", icon: "cash-outline" },
+                { k: "tarjeta", l: "Tarjeta", icon: "card-outline" },
+              ].map((opt) => {
+                const active = payment === opt.k;
+                return (
+                  <Pressable
+                    key={opt.k}
+                    testID={`payment-${opt.k}`}
+                    onPress={() => setPayment(active ? "" : opt.k)}
+                    style={[styles.payOpt, active && styles.payOptActive]}
+                  >
+                    <Ionicons name={opt.icon as any} size={20} color={active ? colors.white : colors.brandDark} />
+                    <AppText weight={active ? "semibold" : "medium"} size={14} color={active ? colors.white : colors.onSurface}>
+                      {opt.l}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {payment === "tarjeta" && (
+              <View style={{ marginTop: spacing.md }}>
+                <PhotoPicker
+                  label="Boleta del datáfono"
+                  hint="Foto del comprobante de pago con tarjeta"
+                  photos={datafonoPhoto}
+                  onChange={setDatafonoPhoto}
+                  single
+                  testID="datafono-photo"
+                />
+              </View>
+            )}
+          </Card>
+        )}
         <Card style={{ marginBottom: spacing.lg }}>
           <View style={styles.cardHead}>
             <AppText weight="displaySemiBold" size={16} color={colors.onSurface}>
@@ -284,25 +338,52 @@ export default function Summary() {
           />
         </Card>
 
-        {/* Client name */}
+        {/* Signatures */}
         <Card style={{ marginBottom: spacing.lg }}>
+          <AppText weight="displaySemiBold" size={16} color={colors.onSurface} style={{ marginBottom: 4 }}>
+            Firmas
+          </AppText>
+          <AppText size={12} color={colors.muted} style={{ marginBottom: spacing.md }}>
+            Dibuje la firma con el dedo dentro del recuadro.
+          </AppText>
+          <SignaturePad
+            label="Firma del cliente"
+            value={clientSig}
+            onChange={setClientSig}
+            testID="client-signature"
+            onBegin={() => setSigning(true)}
+            onEnd={() => setSigning(false)}
+          />
+          <SignaturePad
+            label="Firma del montador"
+            value={techSig}
+            onChange={setTechSig}
+            testID="tech-signature"
+            onBegin={() => setSigning(true)}
+            onEnd={() => setSigning(false)}
+          />
+        </Card>
+
+        {/* Names (after signatures) */}
+        <Card>
+          <AppText weight="displaySemiBold" size={16} color={colors.onSurface} style={{ marginBottom: spacing.md }}>
+            Nombres
+          </AppText>
           <TextField
             label="Nombre del cliente"
             testID="client-name-input"
             value={clientName}
             onChangeText={setClientName}
             placeholder="Nombre y apellidos"
+          />
+          <TextField
+            label="Nombre del técnico"
+            testID="tech-name-input"
+            value={techName}
+            onChangeText={setTechName}
+            placeholder="Nombre y apellidos"
             style={{ marginBottom: 0 }}
           />
-        </Card>
-
-        {/* Signatures */}
-        <Card>
-          <AppText weight="displaySemiBold" size={16} color={colors.onSurface} style={{ marginBottom: spacing.md }}>
-            Firmas
-          </AppText>
-          <SignaturePad label="Firma del cliente" value={clientSig} onChange={setClientSig} testID="client-signature" />
-          <SignaturePad label="Firma del montador" value={techSig} onChange={setTechSig} testID="tech-signature" />
         </Card>
 
         <View style={{ height: spacing.lg }} />
@@ -379,6 +460,9 @@ const styles = StyleSheet.create({
   },
   backBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  payRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
+  payOpt: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 50, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surfaceInput },
+  payOptActive: { backgroundColor: colors.brand, borderColor: colors.brand },
   addBtn: {
     flexDirection: "row",
     alignItems: "center",
