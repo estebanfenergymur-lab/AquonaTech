@@ -1,0 +1,36 @@
+{
+  "summary": "Iteration 6 — Frontend-only regression of the new form/summary changes. All 6 review-request bullets PASS end-to-end on Expo web (390x844, TECNICO login). (1) Instalación Ósmosis (template-card-osmosis): pressing form-continue-button with empty required fields shows the toast 'Faltan campos obligatorios: Nº serie, T.D.S agua ósmosis' and the URL stays at /form/osmosis (no navigation to summary). (2) After filling 'Nº serie *' and 'T.D.S agua ósmosis *', form-continue-button correctly navigates to /(app)/summary. (3) On the Resumen the 'Forma de pago' section renders payment-efectivo, payment-tarjeta and payment-transferencia. Selecting payment-tarjeta reveals the payment-photo PhotoPicker labelled 'Boleta del datáfono'; selecting payment-transferencia keeps payment-photo visible but relabels it to 'Justificante de transferencia'; selecting payment-efectivo hides payment-photo again. (4) A new 'Nombres' Card is rendered AFTER the signatures (verified via DOM y-offsets: client-signature=904, tech-signature=1116, client-name-input=1430, tech-name-input=1517) with client-name-input and tech-name-input; tech-name-input is autofilled with the logged-in technician's name ('Técnico'). (5) Revisión Ósmosis (template-card-osmosis_rev): pressing continue with required empty triggers toast 'Faltan campos obligatorios: T.D.S de salida, Nº serie del dispositivo' and stays on the form. (6) The photo-n_serie PhotoPicker inline block ('Foto de la etiqueta') renders under the Nº serie field in BOTH the installation and revision Ósmosis forms. No RN red-screen or JS pageerror observed — only pre-existing shadow*/useNativeDriver/pointerEvents RN-web deprecation warnings (carry-over).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Pre-existing RN-web deprecation warning 'shadow* style props are deprecated. Use boxShadow.' (carry-over from iterations 4-5). Reference: /app/frontend/src/theme"},
+      {"component": "Animated.useNativeDriver", "issue": "Pre-existing 'useNativeDriver is not supported' warning on the home accordion animations (carry-over). Reference: /app/frontend/app/(app)/home.tsx"},
+      {"component": "props.pointerEvents", "issue": "Pre-existing 'props.pointerEvents is deprecated. Use style.pointerEvents' Modal warning (carry-over). Reference: /app/frontend/src/components/ClientSearchModal.tsx"}
+    ]
+  },
+  "test_report_links": [
+    "/app/test_reports/iteration_6.json"
+  ],
+  "action_items": [
+    "No functional issues found in iteration 6. Main agent can self-verify by logging in as tecnico@aquona.com, opening template-card-osmosis (or osmosis_rev), and confirming the flows described in the summary.",
+    "Optional polish (carry-over): migrate shadow.* / style.pointerEvents / useNativeDriver deprecated APIs to silence RN-web warnings — no functional impact."
+  ],
+  "critical_code_review_comments": [
+    "frontend/app/(app)/form/[templateId].tsx: onContinue correctly walks every section's fields and pushes the label of any required field with empty/whitespace value into `missing`; when missing.length > 0, the toast is shown and navigation is aborted — matches spec.",
+    "frontend/app/(app)/form/[templateId].tsx: for `type: text` fields with `photo:true`, PhotoPicker is rendered inline right under the TextField with testID `photo-${field.key}` (renders as photo-n_serie for both installation and revision Ósmosis) — good composition and testable.",
+    "frontend/app/(app)/summary.tsx: payment state machine uses a single `payment` string; toggling the active button clears it; payment-photo PhotoPicker is only mounted when payment ∈ {tarjeta, transferencia} and the label switches between 'Boleta del datáfono' and 'Justificante de transferencia' — matches spec.",
+    "frontend/app/(app)/summary.tsx: 'Nombres' Card is rendered AFTER the Firmas Card (verified in DOM order). tech-name-input is autofilled from `useAuth().user.name` in the useEffect and both names flow into api.createReport body as client_name/technician_name — correct.",
+    "backend/templates_config.py: _normalize_required correctly marks n_serie / n_serie_* keys as required + photo:true and tds_osmosis / tds_salida as required. Field labels used in the toast come straight from this config, so the observed messages exactly match ('Nº serie', 'T.D.S agua ósmosis' for instalación; 'Nº serie del dispositivo', 'T.D.S de salida' for revisión).",
+    "Minor: template Ozono (instalación) also has n_serie required+photo via _normalize_required; not part of the current review request but worth confirming with a subsequent smoke."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "skipped (frontend-only per review request)", "frontend": "100% (6/6 review-request bullets verified)"},
+  "seed_data_creation": "None. Used seeded tecnico@aquona.com / Tecnico2026 (from /app/memory/test_credentials.md). No records were persisted — the summary flow was aborted before Guardar to avoid polluting the DB.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Frontend served at EXPO_PUBLIC_BACKEND_URL. Home accordion animation is slow — click section-toggle-instalaciones/revisiones up to 3 times, sleeping ~1.5s between clicks, before waiting for a template-card-* testID. Use JS `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set` + input/change dispatch to fill React Native web TextInputs (find them via a TreeWalker on the exact label text, e.g., 'Nº serie *', 'T.D.S agua ósmosis *'). testID cheatsheet for this feature: login-submit-button, section-toggle-{instalaciones|revisiones}, template-card-{osmosis|osmosis_rev|...}, form-continue-button, form-back, photo-n_serie, payment-{efectivo|tarjeta|transferencia}, payment-photo, client-name-input, tech-name-input, client-signature, tech-signature, summary-back. Signature WebView error is expected on web preview (react-native-signature-canvas WebView unsupported) — ignore.",
+  "rca_of_issue": "N/A — no bugs found. All expected behaviours match the code (form/[templateId].tsx onContinue + Field photo block; summary.tsx payment state and Nombres Card ordering) and the backend template metadata (templates_config.py _normalize_required)."
+}

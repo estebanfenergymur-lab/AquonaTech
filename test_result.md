@@ -101,3 +101,69 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+## user_problem_statement: "Cambios: (1) forma de pago Efectivo/Tarjeta/Transferencia en TODAS las categorías, con foto de boleta datáfono (tarjeta) o justificante (transferencia). (2) Campos obligatorios: Nº de serie y TDS de salida (tds_salida en revisiones, tds_osmosis en instalaciones); no se puede continuar sin rellenarlos y sale mensaje. (3) Foto de la etiqueta del Nº de serie (sin OCR). (4) Nombres cliente+técnico tras la firma."
+
+## frontend:
+##   - task: "Forma de pago (Efectivo/Tarjeta/Transferencia + foto)"
+##     implemented: true
+##     working: "NA"
+##     file: "app/(app)/summary.tsx"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##         -working: "NA"
+##         -agent: "main"
+##         -comment: "Sección Forma de pago ahora en todas las categorías con 3 opciones. Al elegir Tarjeta o Transferencia aparece PhotoPicker (testID payment-photo). testIDs: payment-efectivo, payment-tarjeta, payment-transferencia."
+##   - task: "Campos obligatorios (Nº serie + TDS salida) bloquean continuar"
+##     implemented: true
+##     working: "NA"
+##     file: "app/(app)/form/[templateId].tsx, backend/templates_config.py"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##         -working: "NA"
+##         -agent: "main"
+##         -comment: "onContinue valida f.required; si faltan muestra toast 'Faltan campos obligatorios: ...' y no navega. Instalación osmosis tiene n_serie y tds_osmosis obligatorios; revisiones osmosis_rev tiene tds_salida y n_serie."
+##   - task: "Foto de la etiqueta del Nº de serie"
+##     implemented: true
+##     working: "NA"
+##     file: "app/(app)/form/[templateId].tsx"
+##     stuck_count: 0
+##     priority: "medium"
+##     needs_retesting: true
+##     status_history:
+##         -working: "NA"
+##         -agent: "main"
+##         -comment: "Campos con photo=true muestran PhotoPicker 'Foto de la etiqueta' (testID photo-<key>). Se guarda en values['<key>__foto'] y sale en PDF."
+##   - task: "Nombres cliente+técnico tras la firma"
+##     implemented: true
+##     working: "NA"
+##     file: "app/(app)/summary.tsx"
+##     stuck_count: 0
+##     priority: "medium"
+##     needs_retesting: true
+##     status_history:
+##         -working: "NA"
+##         -agent: "main"
+##         -comment: "Tarjeta 'Nombres' tras firmas con client-name-input y tech-name-input (autorrelleno técnico)."
+
+## metadata:
+##   created_by: "main_agent"
+##   version: "1.1"
+##   test_sequence: 6
+##   run_ui: true
+
+## test_plan:
+##   current_focus:
+##     - "Forma de pago (Efectivo/Tarjeta/Transferencia + foto)"
+##     - "Campos obligatorios (Nº serie + TDS salida) bloquean continuar"
+##   stuck_tasks: []
+##   test_all: false
+##   test_priority: "high_first"
+
+## agent_communication:
+##     -agent: "main"
+##     -message: "Probar SOLO frontend. Login técnico: tecnico@aquona.com / Tecnico2026. Flujo: Inicio -> expandir 'Instalaciones' -> abrir plantilla 'Ósmosis' -> pulsar 'Continuar a resumen' SIN rellenar: debe salir toast de campos obligatorios (Nº serie, T.D.S agua ósmosis) y NO navegar. Luego rellenar esos campos y continuar: en Resumen verificar sección 'Forma de pago' con Efectivo/Tarjeta/Transferencia; al pulsar Tarjeta y Transferencia aparece el PhotoPicker. Verificar sección 'Nombres' tras las firmas (tech-name-input autorrelleno). El canvas de firma NO funciona en web (WebView) - no es bug. Repetir validación de obligatorios en una revisión (osmosis_rev: T.D.S de salida + Nº serie)."

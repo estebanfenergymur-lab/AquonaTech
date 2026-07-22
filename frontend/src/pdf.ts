@@ -25,7 +25,7 @@ export function buildReportHtml(opts: {
   techSignature?: string | null;
   techName?: string;
   paymentMethod?: string | null;
-  datafonoPhoto?: string | null;
+  paymentPhoto?: string | null;
   equipmentPhoto?: string | null;
   photos?: string[];
 }): string {
@@ -34,7 +34,7 @@ export function buildReportHtml(opts: {
   const equipmentPhoto = opts.equipmentPhoto;
   const photos = opts.photos || [];
   const paymentMethod = opts.paymentMethod;
-  const datafonoPhoto = opts.datafonoPhoto;
+  const paymentPhoto = opts.paymentPhoto;
 
   const sectionsHtml = template.sections
     .map((sec) => {
@@ -88,12 +88,29 @@ export function buildReportHtml(opts: {
         <div class="gallery">${photos.map((p) => `<img src="${p}" class="gal-img"/>`).join("")}</div></div>`
     : "";
 
+  const serialShots: string[] = [];
+  template.sections.forEach((sec) => {
+    sec.fields.forEach((f) => {
+      const shot = values[`${f.key}__foto`];
+      if (shot) {
+        serialShots.push(
+          `<div style="margin-bottom:8px;"><div style="font-size:12px;color:#3A5568;margin-bottom:4px;">${esc(f.label)}</div><img src="${shot}" class="equip-img"/></div>`,
+        );
+      }
+    });
+  });
+  const serialPhotosHtml = serialShots.length
+    ? `<div class="section"><div class="section-title">Etiquetas de nº de serie</div>${serialShots.join("")}</div>`
+    : "";
+
+  const paymentLabels: Record<string, string> = { efectivo: "Efectivo", tarjeta: "Tarjeta", transferencia: "Transferencia" };
+  const paymentPhotoCaption = paymentMethod === "transferencia" ? "Justificante de transferencia" : "Boleta del datáfono";
   const paymentHtml = paymentMethod
     ? `<div class="section"><div class="section-title">Forma de pago</div>
         <table class="fields"><tr><td class="k">Método</td><td class="v">${
-          paymentMethod === "tarjeta" ? "Tarjeta" : "Efectivo"
+          paymentLabels[paymentMethod] || esc(paymentMethod)
         }</td></tr></table>
-        ${datafonoPhoto ? `<div style="margin-top:8px;"><div style="font-size:12px;color:#3A5568;margin-bottom:4px;">Boleta del datáfono</div><img src="${datafonoPhoto}" class="equip-img"/></div>` : ""}</div>`
+        ${paymentPhoto ? `<div style="margin-top:8px;"><div style="font-size:12px;color:#3A5568;margin-bottom:4px;">${paymentPhotoCaption}</div><img src="${paymentPhoto}" class="equip-img"/></div>` : ""}</div>`
     : "";
   const machineImg = template.image && MACHINE_IMAGES[template.image] ? MACHINE_IMAGES[template.image] : null;
   const machineHtml = machineImg
@@ -165,6 +182,7 @@ export function buildReportHtml(opts: {
     ${equipmentHtml}
     ${pricingHtml}
     ${paymentHtml}
+    ${serialPhotosHtml}
     ${photosHtml}
     <div class="sigs">
       ${sig("Vº Bº Cliente", clientName, clientSignature)}

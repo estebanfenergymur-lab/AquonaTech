@@ -468,3 +468,27 @@ DEFAULT_PRICES = [
     {"name": "Botella serigrafía Aquona", "category": "extra", "price": 9.0, "unit": "ud"},
     {"name": "Mano de obra", "category": "extra", "price": 30.0, "unit": "h"},
 ]
+
+
+
+# ---------------- Required / photo-capable field normalization ----------------
+# Serial-number fields: mandatory + allow attaching a photo of the label.
+# TDS output fields: mandatory (tds_salida in revisiones, tds_osmosis in instalaciones).
+_SERIAL_KEYS = {"n_serie", "n_serie_embotelladora", "n_serie_osmosis"}
+_TDS_OUTPUT_KEYS = {"tds_salida", "tds_osmosis"}
+
+
+def _normalize_required(templates):
+    for t in templates:
+        for sec in t.get("sections", []):
+            for f in sec.get("fields", []):
+                k = f.get("key", "")
+                if k in _SERIAL_KEYS or k.startswith("n_serie"):
+                    f["required"] = True
+                    f["photo"] = True
+                elif k in _TDS_OUTPUT_KEYS:
+                    f["required"] = True
+    return templates
+
+
+_normalize_required(TEMPLATES)

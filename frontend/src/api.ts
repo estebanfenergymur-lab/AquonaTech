@@ -210,6 +210,8 @@ export type TemplateField = {
   options?: string[];
   hint?: string;
   keyboard?: string;
+  required?: boolean;
+  photo?: boolean;
 };
 
 export type TemplateSection = { title: string; fields: TemplateField[] };

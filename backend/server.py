@@ -162,8 +162,9 @@ class ReportCreate(BaseModel):
     technician_signature: Optional[str] = None
     client_name: Optional[str] = None
     technician_name: Optional[str] = None
-    payment_method: Optional[str] = None      # 'efectivo' | 'tarjeta'
+    payment_method: Optional[str] = None      # 'efectivo' | 'tarjeta' | 'transferencia'
     datafono_photo: Optional[str] = None
+    payment_photo: Optional[str] = None       # boleta datáfono o justificante transferencia
     equipment_photo: Optional[str] = None
     photos: List[str] = []
 
@@ -183,6 +184,7 @@ class ReportPublic(BaseModel):
     technician_name: Optional[str] = None
     payment_method: Optional[str] = None
     datafono_photo: Optional[str] = None
+    payment_photo: Optional[str] = None
     equipment_photo: Optional[str] = None
     photos: List[str] = []
     created_by: str

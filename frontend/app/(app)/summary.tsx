@@ -40,7 +40,7 @@ export default function Summary() {
   const [techSig, setTechSig] = useState<string | null>(null);
   const [signing, setSigning] = useState(false);
   const [payment, setPayment] = useState<string>("");
-  const [datafonoPhoto, setDatafonoPhoto] = useState<string[]>([]);
+  const [paymentPhoto, setPaymentPhoto] = useState<string[]>([]);
   const [equipmentPhoto, setEquipmentPhoto] = useState<string[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
   const [aiSummary, setAiSummary] = useState("");
@@ -107,9 +107,8 @@ export default function Summary() {
     setSaving(true);
     try {
       const finalValues = aiSummary ? { ...values, resumen_ia: aiSummary } : values;
-      const isRevision = template.category === "revisiones";
-      const paymentMethod = isRevision && payment ? payment : null;
-      const datafono = paymentMethod === "tarjeta" ? datafonoPhoto[0] || null : null;
+      const paymentMethod = payment || null;
+      const payPhoto = (paymentMethod === "tarjeta" || paymentMethod === "transferencia") ? paymentPhoto[0] || null : null;
       const body = {
         template_id: template.id,
         template_name: template.name,
@@ -128,7 +127,7 @@ export default function Summary() {
         client_name: clientName,
         technician_name: techName,
         payment_method: paymentMethod,
-        datafono_photo: datafono,
+        payment_photo: payPhoto,
         equipment_photo: equipmentPhoto[0] || null,
         photos,
       };
@@ -143,7 +142,7 @@ export default function Summary() {
           techSignature: techSig,
           techName: techName || user?.name,
           paymentMethod,
-          datafonoPhoto: datafono,
+          paymentPhoto: payPhoto,
           equipmentPhoto: equipmentPhoto[0] || null,
           photos,
         });
@@ -242,47 +241,46 @@ export default function Summary() {
           )}
         </Card>
 
-        {/* Payment method (only for Revisiones) */}
-        {template.category === "revisiones" && (
-          <Card style={{ marginBottom: spacing.lg }}>
-            <AppText weight="displaySemiBold" size={16} color={colors.onSurface} style={{ marginBottom: spacing.sm }}>
-              Forma de pago
-            </AppText>
-            <View style={styles.payRow}>
-              {[
-                { k: "efectivo", l: "Efectivo", icon: "cash-outline" },
-                { k: "tarjeta", l: "Tarjeta", icon: "card-outline" },
-              ].map((opt) => {
-                const active = payment === opt.k;
-                return (
-                  <Pressable
-                    key={opt.k}
-                    testID={`payment-${opt.k}`}
-                    onPress={() => setPayment(active ? "" : opt.k)}
-                    style={[styles.payOpt, active && styles.payOptActive]}
-                  >
-                    <Ionicons name={opt.icon as any} size={20} color={active ? colors.white : colors.brandDark} />
-                    <AppText weight={active ? "semibold" : "medium"} size={14} color={active ? colors.white : colors.onSurface}>
-                      {opt.l}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
+        {/* Payment method */}
+        <Card style={{ marginBottom: spacing.lg }}>
+          <AppText weight="displaySemiBold" size={16} color={colors.onSurface} style={{ marginBottom: spacing.sm }}>
+            Forma de pago
+          </AppText>
+          <View style={styles.payRow}>
+            {[
+              { k: "efectivo", l: "Efectivo", icon: "cash-outline" },
+              { k: "tarjeta", l: "Tarjeta", icon: "card-outline" },
+              { k: "transferencia", l: "Transfer.", icon: "swap-horizontal-outline" },
+            ].map((opt) => {
+              const active = payment === opt.k;
+              return (
+                <Pressable
+                  key={opt.k}
+                  testID={`payment-${opt.k}`}
+                  onPress={() => setPayment(active ? "" : opt.k)}
+                  style={[styles.payOpt, active && styles.payOptActive]}
+                >
+                  <Ionicons name={opt.icon as any} size={18} color={active ? colors.white : colors.brandDark} />
+                  <AppText weight={active ? "semibold" : "medium"} size={13} color={active ? colors.white : colors.onSurface}>
+                    {opt.l}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+          {(payment === "tarjeta" || payment === "transferencia") && (
+            <View style={{ marginTop: spacing.md }}>
+              <PhotoPicker
+                label={payment === "tarjeta" ? "Boleta del datáfono" : "Justificante de transferencia"}
+                hint={payment === "tarjeta" ? "Foto del comprobante de pago con tarjeta" : "Foto del justificante de la transferencia"}
+                photos={paymentPhoto}
+                onChange={setPaymentPhoto}
+                single
+                testID="payment-photo"
+              />
             </View>
-            {payment === "tarjeta" && (
-              <View style={{ marginTop: spacing.md }}>
-                <PhotoPicker
-                  label="Boleta del datáfono"
-                  hint="Foto del comprobante de pago con tarjeta"
-                  photos={datafonoPhoto}
-                  onChange={setDatafonoPhoto}
-                  single
-                  testID="datafono-photo"
-                />
-              </View>
-            )}
-          </Card>
-        )}
+          )}
+        </Card>
         <Card style={{ marginBottom: spacing.lg }}>
           <View style={styles.cardHead}>
             <AppText weight="displaySemiBold" size={16} color={colors.onSurface}>
@@ -461,7 +459,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   payRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
-  payOpt: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 50, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surfaceInput },
+  payOpt: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, height: 50, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surfaceInput, paddingHorizontal: 4 },
   payOptActive: { backgroundColor: colors.brand, borderColor: colors.brand },
   addBtn: {
     flexDirection: "row",

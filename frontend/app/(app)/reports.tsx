@@ -63,7 +63,7 @@ export default function Reports() {
         techSignature: r.technician_signature,
         techName: r.technician_name || r.created_by_name,
         paymentMethod: r.payment_method,
-        datafonoPhoto: r.datafono_photo,
+        paymentPhoto: r.payment_photo || r.datafono_photo,
         equipmentPhoto: r.equipment_photo,
         photos: r.photos || [],
       });
@@ -115,7 +115,7 @@ export default function Reports() {
         techSignature: target.technician_signature,
         techName: target.technician_name || target.created_by_name,
         paymentMethod: target.payment_method,
-        datafonoPhoto: target.datafono_photo,
+        paymentPhoto: target.payment_photo || target.datafono_photo,
         equipmentPhoto: target.equipment_photo,
         photos: target.photos || [],
       });

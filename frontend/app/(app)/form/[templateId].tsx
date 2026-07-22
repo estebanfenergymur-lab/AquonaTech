@@ -15,6 +15,7 @@ import { MACHINE_IMAGES } from "@/src/machines";
 import { useDraft } from "@/src/context/DraftContext";
 import { useToast } from "@/src/components/Toast";
 import ClientSearchModal, { Client } from "@/src/components/ClientSearchModal";
+import PhotoPicker from "@/src/components/PhotoPicker";
 
 function keyboardType(f: TemplateField): any {
   if (f.keyboard === "phone") return "phone-pad";
@@ -29,12 +30,16 @@ function Field({
   onChange,
   onGenerate,
   generating,
+  photoUri,
+  onPhotoChange,
 }: {
   field: TemplateField;
   value: any;
   onChange: (v: any) => void;
   onGenerate?: (field: TemplateField) => void;
   generating?: boolean;
+  photoUri?: string;
+  onPhotoChange?: (uri: string | null) => void;
 }) {
   if (field.type === "checklist") {
     return (
@@ -155,15 +160,28 @@ function Field({
   }
 
   return (
-    <TextField
-      label={field.label}
-      hint={field.hint}
-      value={value ?? ""}
-      onChangeText={onChange}
-      multiline={false}
-      keyboardType={keyboardType(field)}
-      placeholder={field.type === "date" ? "dd/mm/aaaa" : undefined}
-    />
+    <View style={{ marginBottom: field.photo ? spacing.sm : 0 }}>
+      <TextField
+        label={field.required ? `${field.label} *` : field.label}
+        hint={field.hint}
+        value={value ?? ""}
+        onChangeText={onChange}
+        multiline={false}
+        keyboardType={keyboardType(field)}
+        placeholder={field.type === "date" ? "dd/mm/aaaa" : undefined}
+        style={field.photo ? { marginBottom: spacing.sm } : undefined}
+      />
+      {field.photo ? (
+        <PhotoPicker
+          label="Foto de la etiqueta"
+          hint="Fotografía la etiqueta del nº de serie"
+          photos={photoUri ? [photoUri] : []}
+          onChange={(arr) => onPhotoChange?.(arr[0] || null)}
+          single
+          testID={`photo-${field.key}`}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -235,6 +253,24 @@ export default function FormScreen() {
 
   const onContinue = () => {
     if (!template) return;
+    const missing: string[] = [];
+    for (const sec of template.sections) {
+      for (const f of sec.fields) {
+        if (f.required) {
+          const v = values[f.key];
+          if (v === undefined || v === null || String(v).trim() === "") {
+            missing.push(f.label);
+          }
+        }
+      }
+    }
+    if (missing.length > 0) {
+      toast.show(
+        `Faltan campos obligatorios: ${missing.join(", ")}`,
+        "error",
+      );
+      return;
+    }
     setValues(values);
     router.push("/(app)/summary");
   };
@@ -324,6 +360,8 @@ export default function FormScreen() {
                   onChange={(v) => setVal(f.key, v)}
                   onGenerate={f.type === "textarea" ? onGenerate : undefined}
                   generating={genKey === f.key}
+                  photoUri={values[`${f.key}__foto`]}
+                  onPhotoChange={(uri) => setVal(`${f.key}__foto`, uri)}
                 />
               ))}
             </View>
