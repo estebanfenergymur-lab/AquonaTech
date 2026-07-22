@@ -3,6 +3,7 @@ import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 import { AQUONA_LOGO_BASE64 } from "@/src/logo";
 import { MACHINE_IMAGES } from "@/src/machines";
+import { MODEL_IMAGES } from "@/src/machineModels";
 import type { Template } from "@/src/api";
 import type { LineItem } from "@/src/context/DraftContext";
 
@@ -112,7 +113,8 @@ export function buildReportHtml(opts: {
         }</td></tr></table>
         ${paymentPhoto ? `<div style="margin-top:8px;"><div style="font-size:12px;color:#3A5568;margin-bottom:4px;">${paymentPhotoCaption}</div><img src="${paymentPhoto}" class="equip-img"/></div>` : ""}</div>`
     : "";
-  const machineImg = template.image && MACHINE_IMAGES[template.image] ? MACHINE_IMAGES[template.image] : null;
+  const modelImg = values.modelo && MODEL_IMAGES[values.modelo] ? MODEL_IMAGES[values.modelo] : null;
+  const machineImg = modelImg || (template.image && MACHINE_IMAGES[template.image] ? MACHINE_IMAGES[template.image] : null);
   const machineHtml = machineImg
     ? `<div class="machine"><img src="${machineImg}" class="machine-img"/></div>`
     : "";

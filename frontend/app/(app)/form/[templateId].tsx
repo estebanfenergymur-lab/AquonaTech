@@ -12,6 +12,7 @@ import { colors, spacing, radius, fonts, shadow } from "@/src/theme";
 import { AppText, Button, TextField } from "@/src/components/ui";
 import { api, Template, TemplateField } from "@/src/api";
 import { MACHINE_IMAGES } from "@/src/machines";
+import { MODEL_IMAGES } from "@/src/machineModels";
 import { useDraft } from "@/src/context/DraftContext";
 import { useToast } from "@/src/components/Toast";
 import ClientSearchModal, { Client } from "@/src/components/ClientSearchModal";
@@ -304,23 +305,27 @@ export default function FormScreen() {
         bottomOffset={90}
         keyboardShouldPersistTaps="handled"
       >
-        {template.image && MACHINE_IMAGES[template.image] ? (
-          <View style={styles.machineCard} testID="machine-image">
-            <Image
-              source={{ uri: MACHINE_IMAGES[template.image] }}
-              style={styles.machineImg}
-              contentFit="contain"
-            />
-            <View style={styles.machineCaption}>
-              <AppText weight="displaySemiBold" size={15} color={colors.onSurface}>
-                {template.name}
-              </AppText>
-              <AppText size={12} color={colors.muted}>
-                {template.subtitle}
-              </AppText>
+        {(() => {
+          const modelImg = values.modelo ? MODEL_IMAGES[values.modelo] : undefined;
+          const machineImg = modelImg || (template.image ? MACHINE_IMAGES[template.image] : undefined);
+          return machineImg ? (
+            <View style={styles.machineCard} testID="machine-image">
+              <Image
+                source={{ uri: machineImg }}
+                style={styles.machineImg}
+                contentFit="contain"
+              />
+              <View style={styles.machineCaption}>
+                <AppText weight="displaySemiBold" size={15} color={colors.onSurface}>
+                  {template.name}{values.modelo ? ` · ${values.modelo}` : ""}
+                </AppText>
+                <AppText size={12} color={colors.muted}>
+                  {template.subtitle}
+                </AppText>
+              </View>
             </View>
-          </View>
-        ) : null}
+          ) : null;
+        })()}
 
         <Pressable testID="search-client-button" style={styles.clientBtn} onPress={() => setClientModal(true)}>
           <Ionicons name="search" size={18} color={colors.brand} />

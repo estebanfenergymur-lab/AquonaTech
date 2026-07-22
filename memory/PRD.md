@@ -71,6 +71,11 @@ App corporativa móvil para técnicos de AQUONA (tratamiento de agua) para reali
 - Validado: 6/6 flujos frontend (testing agent, iteration_6).
 - PENDIENTE (Fase B): imágenes específicas por modelo. Los PDFs originales del usuario solo contienen UNA foto por familia de producto (no fotos distintas por modelo RIO/Rainbow/Vyrta, etc.), por lo que no se pueden extraer imágenes por modelo del material actual. A la espera de que el usuario aporte fotos por modelo.
 
+### Iteración 8 (2026-07) — Imágenes por modelo (Ósmosis)
+- El usuario aportó 5 PDFs de revisión de Ósmosis (uno por modelo). Se extrajeron con PyMuPDF las fotos del panel de cada modelo: RIO, Rainbow, Vyrta, Rain, 8G → optimizadas a JPEG y guardadas en src/machineModels.ts (MODEL_IMAGES, ~123KB total).
+- Formulario y PDF ahora muestran la imagen del MODELO seleccionado (values.modelo) con fallback a la imagen genérica de familia (MACHINE_IMAGES[template.image]). El título del formulario muestra "Familia · Modelo".
+- Cubre modelos Ósmosis: RIO, Rainbow, Vyrta, Rain, 8G. PENDIENTE de fotos: Ósmosis Gold Pro e I-Pure; y modelos de otras familias (Fuentes: Rialta/Pacific/Marea/...; Ozono; OSLO) → usan la imagen de familia hasta que el usuario aporte esas fotos/PDFs.
+
 ## Credenciales pendientes (usuario)
 - Business Central (SaaS): Tenant ID, Client ID, Client Secret, API base URL, Company ID → panel de Secrets tras desplegar.
 - Infoges-c / Intranet Siglhogar: `https://siglhogar.net/intranet.php` es una INTRANET WEB (PHP, login usuario/clave por AJAX), NO una API REST. Solución actual: WebView in-app (`/(app)/intranet`) para que el técnico inicie sesión y suba el PDF manualmente. Para subida automática se necesita que su IT proporcione un endpoint REST (URL + método + campos + auth); el adaptador `integrations.infoges_upload` ya está listo para activarse vía env INFOGES_*.
