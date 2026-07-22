@@ -63,6 +63,14 @@ App corporativa móvil para técnicos de AQUONA (tratamiento de agua) para reali
 - IA (OpenAI gpt-4o vía Emergent Key): Asistente técnico (chat), botón de generación de texto en textareas del formulario, y resumen IA en pantalla de resumen. Backend validado. (Validación E2E frontend a cargo del usuario.)
 - Centro de Ayuda — subida de PDF: el Master puede subir un manual en PDF directamente (además de pegar enlace). Subida por chunks (init/chunk/complete) para evitar límites del proxy; almacenamiento en GridFS. Nuevos endpoints: POST /api/uploads/init, /api/uploads/chunk, /api/uploads/complete; GET /api/resources/{id}/file?token= (StreamingResponse application/pdf). Resource ahora tiene file_id/file_name/file_size y url opcional. Frontend: expo-document-picker + expo-file-system (legacy) en src/uploads.ts; apertura vía descarga + Sharing (nativo) o Linking (web). Cadena completa validada por curl (init→chunk→complete→GridFS→servir).
 
+### Iteración 7 (2026-07)
+- Forma de pago (summary.tsx) ampliada a TODAS las categorías con 3 opciones: Efectivo / Tarjeta / Transferencia. Tarjeta → foto boleta datáfono; Transferencia → foto justificante. Guardado en report.payment_method + report.payment_photo (se mantiene datafono_photo por compatibilidad). PDF muestra "Forma de pago" con el método y la foto.
+- Campos obligatorios: Nº de serie (todos los n_serie*) y TDS de salida (tds_salida en revisiones, tds_osmosis en instalaciones) marcados required en templates_config.py (_normalize_required). El formulario bloquea "Continuar a resumen" y muestra toast "Faltan campos obligatorios: ..." si están vacíos. ORION Antical / Ozono sin TDS salida → solo Nº serie obligatorio.
+- Foto de la etiqueta del Nº de serie (sin OCR, decisión usuario): campos con photo=true muestran PhotoPicker inline; se guarda en values['<key>__foto'] y sale en el PDF (sección "Etiquetas de nº de serie").
+- Nombres cliente + técnico tras la firma (sección "Nombres" en summary).
+- Validado: 6/6 flujos frontend (testing agent, iteration_6).
+- PENDIENTE (Fase B): imágenes específicas por modelo. Los PDFs originales del usuario solo contienen UNA foto por familia de producto (no fotos distintas por modelo RIO/Rainbow/Vyrta, etc.), por lo que no se pueden extraer imágenes por modelo del material actual. A la espera de que el usuario aporte fotos por modelo.
+
 ## Credenciales pendientes (usuario)
 - Business Central (SaaS): Tenant ID, Client ID, Client Secret, API base URL, Company ID → panel de Secrets tras desplegar.
 - Infoges-c / Intranet Siglhogar: `https://siglhogar.net/intranet.php` es una INTRANET WEB (PHP, login usuario/clave por AJAX), NO una API REST. Solución actual: WebView in-app (`/(app)/intranet`) para que el técnico inicie sesión y suba el PDF manualmente. Para subida automática se necesita que su IT proporcione un endpoint REST (URL + método + campos + auth); el adaptador `integrations.infoges_upload` ya está listo para activarse vía env INFOGES_*.
