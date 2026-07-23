@@ -253,7 +253,7 @@ TEMPLATES = [
     },
     {
         "id": "oslo", "name": "OSLO Ósmosis", "subtitle": "Parte de instalación · Ósmosis",
-        "category": "instalaciones", "image": "osmosis",
+        "category": "instalaciones", "image": "oslo",
         "sections": [
             {"title": "Datos del cliente", "fields": [
                 {"key": "n_contrato", "label": "Nº Contrato", "type": "text"},
@@ -403,7 +403,7 @@ TEMPLATES = [
     },
     {
         "id": "oslo_rev", "name": "OSLO Ósmosis", "subtitle": "Parte de revisión",
-        "category": "revisiones", "image": "osmosis",
+        "category": "revisiones", "image": "oslo",
         "sections": [
             {"title": "Datos del cliente", "fields": REV_CLIENTE},
             {"title": "Elementos a revisar o sustituir", "fields": OSMOSIS_REV_ELEMENTS},
@@ -423,7 +423,7 @@ TEMPLATES = [
     },
     {
         "id": "osmosis_gold_rev", "name": "Ósmosis GOLD", "subtitle": "Parte de revisión",
-        "category": "revisiones", "image": "osmosis",
+        "category": "revisiones", "image": "gold",
         "sections": [
             {"title": "Datos del cliente", "fields": REV_CLIENTE},
             {"title": "Elementos a revisar o sustituir", "fields": OSMOSIS_REV_ELEMENTS + [

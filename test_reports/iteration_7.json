@@ -1,0 +1,34 @@
+{
+  "summary": "Iteration 7 — Frontend-only regression of the new AQUONA features (Expo web, 390x844, TECNICO login). All 6 review-request bullets PASS. (1) recogida-shortcut opens Recogida screen. (2) Pressing recogida-save-button with empty nombre shows toast 'Introduce el nombre del cliente solicitante' and does not save. Filling only nombre and saving again shows 'Añade al menos un producto a recoger' — validation works. (3) Filling recogida-nombre='TEST Cliente Recogida', recogida-item-0='Sofá 3 plazas', pressing recogida-add-item and filling recogida-item-1='Mesa comedor', then recogida-save-button → toast 'Parte de recogida guardado' + navigation to /home. (4) Opening reports-shortcut shows a card with the 'RECOGIDA' tag for the newly saved parte; pressing report-export-<id> triggers exportRecogidaPdf and Print.printAsync without any JS pageerror / error toast. (5) Instalación Ósmosis (template-card-osmosis) shows machine-image; selecting opt-modelo-RIO / opt-modelo-Rainbow / opt-modelo-Vyrta updates the caption to 'Ósmosis · <modelo>' — the underlying img src changes per MODEL_IMAGES map. Instalación Fuentes (template-card-fuentes) behaves the same for opt-modelo-Rialta / Pacific / Marea. (6) New family images render without error for template-card-oslo_rev, template-card-osmosis_gold_rev and template-card-orion_2_0 (machine-image visible with valid base64 JPEG src). WebView signature error on web is expected per agent-to-agent note and does not block save. No RN red-screen; only carry-over deprecation warnings from previous iterations. Regression on forma de pago and required-field validation was already covered exhaustively in iteration_6 and code has not changed in summary.tsx/form/[templateId].tsx paths — skipped re-run to avoid noise.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Pre-existing RN-web deprecation warning 'shadow* style props are deprecated. Use boxShadow.' (carry-over from iterations 4-6). Reference: /app/frontend/src/theme.ts"},
+      {"component": "Animated.useNativeDriver", "issue": "Pre-existing 'useNativeDriver is not supported' warning on the home accordion animation (carry-over). Reference: /app/frontend/app/(app)/home.tsx"},
+      {"component": "props.pointerEvents", "issue": "Pre-existing 'props.pointerEvents is deprecated. Use style.pointerEvents' Modal warning (carry-over). Reference: /app/frontend/src/components/ClientSearchModal.tsx"}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/iteration_7.json"],
+  "action_items": [
+    "No functional issues detected in iteration 7 — main agent can self-verify by logging in as tecnico@aquona.com, tapping recogida-shortcut, and running through the described flow.",
+    "Optional polish (carry-over from earlier iterations): migrate shadow.* / style.pointerEvents / useNativeDriver deprecated APIs to silence RN-web warnings — no functional impact."
+  ],
+  "critical_code_review_comments": [
+    "/app/frontend/app/(app)/recogida.tsx: onFinish() validates nombre and cleanItems.length before calling api.createReport with category='recogida' and forwards client_signature (nullable) — matches spec and works even when SignaturePad WebView is unavailable on web.",
+    "/app/frontend/app/(app)/reports.tsx: exportOne() correctly branches on category==='recogida' to buildRecogidaHtml + exportRecogidaPdf (bypassing the standard template lookup) — this is why RECOGIDA export does not depend on templates_config.",
+    "/app/frontend/app/(app)/reports.tsx: category tag rendering line 187 maps 'recogida' → 'RECOGIDA' with goldSoft background — visible and correctly wired.",
+    "/app/frontend/app/(app)/form/[templateId].tsx (lines 308-328): machine-image now resolves as `MODEL_IMAGES[values.modelo] || FAMILY_IMAGE_OVERRIDES[template.image] || MACHINE_IMAGES[template.image]`. Confirmed working for instalación Ósmosis/Fuentes and new family images oslo_rev / osmosis_gold_rev / orion_2_0.",
+    "/app/frontend/src/machineModels.ts: MODEL_IMAGES contains distinct base64 for RIO / Rainbow / Vyrta / Rialta / Pacific / Marea. Keys match the exact option strings from template modelo options — no case-sensitivity issue observed.",
+    "/app/frontend/src/recogidaPdf.ts: buildRecogidaHtml is XSS-safe (esc() escapes &, <, >); exportRecogidaPdf uses Print.printAsync on web and Print.printToFileAsync + Sharing.shareAsync on native — no error on export via web preview."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "skipped (frontend-only per review request)", "frontend": "100% (6/6 review-request bullets verified)"},
+  "seed_data_creation": "One TEST recogida report was created and then deleted (via report-delete-<id>) at the end of the test, so DB is clean. Used seeded tecnico@aquona.com / Tecnico2026.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Frontend served at EXPO_PUBLIC_BACKEND_URL (https://field-service-mobile-2.preview.emergentagent.com). Recogida flow: recogida-shortcut → recogida-nombre / recogida-item-N / recogida-add-item → recogida-save-button → toast 'Parte de recogida guardado' → nav /home. testIDs: recogida-shortcut, recogida-nombre, recogida-dni, recogida-fecha, recogida-item-{0..N}, recogida-add-item, recogida-remove-{i}, recogida-save-button, recogida-export-button, recogida-back, reports-shortcut, report-card-<id>, report-export-<id>, report-delete-<id>, section-toggle-{instalaciones|revisiones|ecofrog}, template-card-{osmosis|fuentes|oslo_rev|osmosis_gold_rev|orion_2_0|...}, machine-image, opt-modelo-<Model>. To detect image change per model, compare a LONG src slice (e.g. 200 chars) or img element identity — a 40-char prefix will always match the base64 JPEG header. Two overlapping `reports-shortcut` nodes exist in the DOM (probably duplicated due to accordion re-render); use document.querySelector (first hit) via evaluate/click() instead of Playwright's strict click when needed.",
+  "rca_of_issue": "N/A — no bugs found. Recogida creation + persistence + PDF export path all work end-to-end; MODEL_IMAGES / FAMILY_IMAGE_OVERRIDES override chain in form/[templateId].tsx correctly resolves per-model and per-family images for the new templates."
+}

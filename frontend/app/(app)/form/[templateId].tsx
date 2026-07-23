@@ -12,7 +12,7 @@ import { colors, spacing, radius, fonts, shadow } from "@/src/theme";
 import { AppText, Button, TextField } from "@/src/components/ui";
 import { api, Template, TemplateField } from "@/src/api";
 import { MACHINE_IMAGES } from "@/src/machines";
-import { MODEL_IMAGES } from "@/src/machineModels";
+import { MODEL_IMAGES, FAMILY_IMAGE_OVERRIDES } from "@/src/machineModels";
 import { useDraft } from "@/src/context/DraftContext";
 import { useToast } from "@/src/components/Toast";
 import ClientSearchModal, { Client } from "@/src/components/ClientSearchModal";
@@ -307,7 +307,7 @@ export default function FormScreen() {
       >
         {(() => {
           const modelImg = values.modelo ? MODEL_IMAGES[values.modelo] : undefined;
-          const machineImg = modelImg || (template.image ? MACHINE_IMAGES[template.image] : undefined);
+          const machineImg = modelImg || (template.image ? (FAMILY_IMAGE_OVERRIDES[template.image] || MACHINE_IMAGES[template.image]) : undefined);
           return machineImg ? (
             <View style={styles.machineCard} testID="machine-image">
               <Image

@@ -208,6 +208,16 @@ export default function Home() {
               Asistente
             </AppText>
           </Pressable>
+          <Pressable
+            testID="recogida-shortcut"
+            style={styles.quick}
+            onPress={() => router.push("/(app)/recogida")}
+          >
+            <Ionicons name="cube-outline" size={22} color={colors.brandDark} />
+            <AppText weight="medium" size={13} color={colors.onSurface}>
+              Recogida enseres
+            </AppText>
+          </Pressable>
           {isMaster && (
             <Pressable
               testID="prices-shortcut"

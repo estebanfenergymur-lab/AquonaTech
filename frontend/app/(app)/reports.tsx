@@ -12,6 +12,7 @@ import { api } from "@/src/api";
 import { useAuth } from "@/src/context/AuthContext";
 import { useToast } from "@/src/components/Toast";
 import { buildReportHtml, exportReportPdf, getReportPdfBase64 } from "@/src/pdf";
+import { buildRecogidaHtml, exportRecogidaPdf } from "@/src/recogidaPdf";
 
 const euro = (n: number) => `${n.toFixed(2)} €`;
 
@@ -53,6 +54,17 @@ export default function Reports() {
   const exportOne = async (r: any) => {
     setBusyId(r.id);
     try {
+      if (r.category === "recogida") {
+        const html = buildRecogidaHtml({
+          clienteNombre: r.client_name,
+          dni: r.values?.dni,
+          fecha: r.values?.fecha,
+          items: r.values?.items || [],
+          clientSignature: r.client_signature,
+        });
+        await exportRecogidaPdf(html);
+        return;
+      }
       const template = await api.getTemplate(r.template_id);
       const html = buildReportHtml({
         template,
@@ -172,7 +184,7 @@ export default function Reports() {
               <View style={styles.cardTop}>
                 <View style={[styles.tag, { backgroundColor: item.category === "instalaciones" ? colors.brandSoft : colors.goldSoft }]}>
                   <AppText size={10} weight="semibold" color={item.category === "instalaciones" ? colors.brandDark : colors.warning}>
-                    {item.category === "revisiones" ? "REVISIÓN" : item.category === "ecofrog" ? "ECOFROG" : "INSTALACIÓN"}
+                    {item.category === "revisiones" ? "REVISIÓN" : item.category === "ecofrog" ? "ECOFROG" : item.category === "recogida" ? "RECOGIDA" : "INSTALACIÓN"}
                   </AppText>
                 </View>
                 <AppText size={12} color={colors.muted}>
