@@ -81,6 +81,12 @@ App corporativa móvil para técnicos de AQUONA (tratamiento de agua) para reali
 - Verificado en preview: Fuentes revisión · Rialta muestra la imagen correcta.
 - PENDIENTE aún: Fuentes "Fresh/Fresh XS", familias **Ozono** y **OSLO** → usan imagen de familia hasta recibir fotos.
 
+### Iteración 10 (2026-07)
+- Imágenes de familia añadidas: **OSLO** (oslo, oslo_rev → image "oslo"), **Ósmosis GOLD** (osmosis_gold_rev → image "gold"), **ORIÓN 2.0** (override de "orion"). Guardadas en FAMILY_IMAGE_OVERRIDES (machineModels.ts). Resolución de imagen: MODEL_IMAGES[modelo] || FAMILY_IMAGE_OVERRIDES[template.image] || MACHINE_IMAGES[template.image], aplicada en formulario y PDF. Las imágenes por modelo ya funcionan también en instalaciones (lógica genérica por values.modelo).
+- Nuevo parte **Recogida de enseres** (Grupo Siglhogar): pantalla /(app)/recogida.tsx accesible desde Inicio (recogida-shortcut, todos los técnicos). Lista de productos numerada (añadir/quitar), datos del cliente (nombre, DNI, fecha) y firma del cliente (mismo SignaturePad con fix de scroll). Se guarda como report category="recogida" (endpoint /api/reports existente) y aparece en "Mis informes" con etiqueta RECOGIDA. PDF propio con cabecera Grupo Siglhogar + AQUONA y textos legales (Ley 3/2014 arts. 66 bis y 76.1) en src/recogidaPdf.ts.
+- Validado: 6/6 flujos frontend (testing agent, iteration_7).
+- Auditoría de seguridad (a petición): CONDITIONAL PASS. Hallazgos: SEC-001 (MEDIA) token JWT en query string del PDF del Centro de Ayuda; SEC-002 (MEDIA) subida por chunks sin límite de tamaño (solo master); SEC-003 (BAJA) token de 7 días sin revocación. CORS "*", sin rate limit en login. Sin críticos. Pendiente de reforzar si el usuario lo aprueba.
+
 ## Credenciales pendientes (usuario)
 - Business Central (SaaS): Tenant ID, Client ID, Client Secret, API base URL, Company ID → panel de Secrets tras desplegar.
 - Infoges-c / Intranet Siglhogar: `https://siglhogar.net/intranet.php` es una INTRANET WEB (PHP, login usuario/clave por AJAX), NO una API REST. Solución actual: WebView in-app (`/(app)/intranet`) para que el técnico inicie sesión y suba el PDF manualmente. Para subida automática se necesita que su IT proporcione un endpoint REST (URL + método + campos + auth); el adaptador `integrations.infoges_upload` ya está listo para activarse vía env INFOGES_*.
