@@ -76,6 +76,11 @@ App corporativa móvil para técnicos de AQUONA (tratamiento de agua) para reali
 - Formulario y PDF ahora muestran la imagen del MODELO seleccionado (values.modelo) con fallback a la imagen genérica de familia (MACHINE_IMAGES[template.image]). El título del formulario muestra "Familia · Modelo".
 - Cubre modelos Ósmosis: RIO, Rainbow, Vyrta, Rain, 8G. PENDIENTE de fotos: Ósmosis Gold Pro e I-Pure; y modelos de otras familias (Fuentes: Rialta/Pacific/Marea/...; Ozono; OSLO) → usan la imagen de familia hasta que el usuario aporte esas fotos/PDFs.
 
+### Iteración 9 (2026-07) — Más imágenes por modelo
+- Añadidos (extraídos de PDFs del usuario): Ósmosis **Gold Pro**, **I-Pure**; Fuentes **Rialta, Pacific, Marea** (los PDFs de Fuentes muestran base + variante XS en la misma imagen, así que "Rialta XS/Pacific XS/Marea XS" reutilizan la misma foto). MODEL_IMAGES ahora tiene 13 entradas.
+- Verificado en preview: Fuentes revisión · Rialta muestra la imagen correcta.
+- PENDIENTE aún: Fuentes "Fresh/Fresh XS", familias **Ozono** y **OSLO** → usan imagen de familia hasta recibir fotos.
+
 ## Credenciales pendientes (usuario)
 - Business Central (SaaS): Tenant ID, Client ID, Client Secret, API base URL, Company ID → panel de Secrets tras desplegar.
 - Infoges-c / Intranet Siglhogar: `https://siglhogar.net/intranet.php` es una INTRANET WEB (PHP, login usuario/clave por AJAX), NO una API REST. Solución actual: WebView in-app (`/(app)/intranet`) para que el técnico inicie sesión y suba el PDF manualmente. Para subida automática se necesita que su IT proporcione un endpoint REST (URL + método + campos + auth); el adaptador `integrations.infoges_upload` ya está listo para activarse vía env INFOGES_*.
