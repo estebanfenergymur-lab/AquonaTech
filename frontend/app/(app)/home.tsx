@@ -179,16 +179,6 @@ export default function Home() {
             </AppText>
           </Pressable>
           <Pressable
-            testID="intranet-shortcut"
-            style={styles.quick}
-            onPress={() => router.push("/(app)/intranet")}
-          >
-            <Ionicons name="globe-outline" size={22} color={colors.brandDark} />
-            <AppText weight="medium" size={13} color={colors.onSurface}>
-              Intranet
-            </AppText>
-          </Pressable>
-          <Pressable
             testID="help-shortcut"
             style={styles.quick}
             onPress={() => router.push("/(app)/help")}
@@ -196,16 +186,6 @@ export default function Home() {
             <Ionicons name="help-buoy-outline" size={22} color={colors.brand} />
             <AppText weight="medium" size={13} color={colors.onSurface}>
               Ayuda
-            </AppText>
-          </Pressable>
-          <Pressable
-            testID="assistant-shortcut"
-            style={styles.quick}
-            onPress={() => router.push("/(app)/assistant")}
-          >
-            <Ionicons name="sparkles-outline" size={22} color={colors.gold} />
-            <AppText weight="medium" size={13} color={colors.onSurface}>
-              Asistente
             </AppText>
           </Pressable>
           <Pressable
