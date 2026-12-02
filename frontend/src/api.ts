@@ -174,6 +174,34 @@ export const api = {
     });
     return handle(res);
   },
+  async getLoadProducts() {
+    const res = await fetch(`${API}/load-products`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async createLoadProduct(body: { name: string; code: string }) {
+    const res = await fetch(`${API}/load-products`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async updateLoadProduct(id: string, body: { name: string; code: string }) {
+    const res = await fetch(`${API}/load-products/${id}`, { method: "PUT", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async deleteLoadProduct(id: string) {
+    const res = await fetch(`${API}/load-products/${id}`, { method: "DELETE", headers: await authHeaders() });
+    return handle(res);
+  },
+  async getLoadSheets() {
+    const res = await fetch(`${API}/load-sheets`, { headers: await authHeaders() });
+    return handle(res);
+  },
+  async createLoadSheet(body: any) {
+    const res = await fetch(`${API}/load-sheets`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return handle(res);
+  },
+  async deleteLoadSheet(id: string) {
+    const res = await fetch(`${API}/load-sheets/${id}`, { method: "DELETE", headers: await authHeaders() });
+    return handle(res);
+  },
   async createReport(body: any) {
     const res = await fetch(`${API}/reports`, {
       method: "POST",
@@ -201,6 +229,22 @@ export type PriceItem = {
   category: string;
   price: number;
   unit: string;
+};
+
+export type LoadProduct = { id: string; name: string; code: string };
+export type LoadSheetItem = { product_id?: string; name: string; code: string; qty: number };
+export type LoadSheet = {
+  id: string;
+  technician_name: string;
+  load_date: string;
+  destination: string;
+  contract: string;
+  contract_amount?: number | null;
+  payment_type?: "contado" | "financiado" | null;
+  items: LoadSheetItem[];
+  notes: string;
+  created_by_name: string;
+  created_at: string;
 };
 
 export type TemplateField = {

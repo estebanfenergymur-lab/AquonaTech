@@ -212,6 +212,18 @@ export default function Home() {
           )}
           {isMaster && (
             <Pressable
+              testID="load-sheets-shortcut"
+              style={styles.quick}
+              onPress={() => router.push("/(app)/load-sheets")}
+            >
+              <Ionicons name="clipboard-outline" size={22} color={colors.brand} />
+              <AppText weight="medium" size={13} color={colors.onSurface}>
+                Hoja de carga
+              </AppText>
+            </Pressable>
+          )}
+          {isMaster && (
+            <Pressable
               testID="users-shortcut"
               style={styles.quick}
               onPress={() => router.push("/(app)/users")}

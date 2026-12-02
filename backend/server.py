@@ -143,6 +143,47 @@ class PriceUpdate(BaseModel):
     unit: Optional[str] = None
 
 
+class LoadProduct(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    code: str
+
+
+class LoadProductCreate(BaseModel):
+    name: str
+    code: str
+
+
+class LoadProductUpdate(BaseModel):
+    name: Optional[str] = None
+    code: Optional[str] = None
+
+
+class LoadSheetItem(BaseModel):
+    product_id: Optional[str] = None
+    name: str
+    code: str
+    qty: float = 1
+
+
+class LoadSheetCreate(BaseModel):
+    technician_name: str
+    load_date: str
+    destination: str = ""
+    contract: str = ""
+    contract_amount: Optional[float] = None
+    payment_type: Optional[str] = None   # 'contado' | 'financiado'
+    items: List[LoadSheetItem] = []
+    notes: str = ""
+
+
+class LoadSheetPublic(LoadSheetCreate):
+    id: str
+    created_by: str
+    created_by_name: str
+    created_at: str
+
+
 class LineItem(BaseModel):
     name: str
     price: float
@@ -527,6 +568,73 @@ async def delete_price(price_id: str, master: dict = Depends(require_master)):
     res = await db.prices.delete_one({"id": price_id})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Precio no encontrado")
+    return {"ok": True}
+
+
+# ---------------- Hoja de carga: productos ----------------
+@api_router.get("/load-products", response_model=List[LoadProduct])
+async def get_load_products(user: dict = Depends(get_current_user)):
+    items = await db.load_products.find().sort("name", 1).to_list(2000)
+    return [LoadProduct(**{k: v for k, v in p.items() if k != "_id"}) for p in items]
+
+
+@api_router.post("/load-products", response_model=LoadProduct)
+async def create_load_product(req: LoadProductCreate, master: dict = Depends(require_master)):
+    if not req.name.strip() or not req.code.strip():
+        raise HTTPException(status_code=400, detail="Nombre y código son obligatorios")
+    item = LoadProduct(name=req.name.strip(), code=req.code.strip())
+    await db.load_products.insert_one(item.dict())
+    return item
+
+
+@api_router.put("/load-products/{product_id}", response_model=LoadProduct)
+async def update_load_product(product_id: str, req: LoadProductUpdate, master: dict = Depends(require_master)):
+    existing = await db.load_products.find_one({"id": product_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+    update = {k: v.strip() for k, v in req.dict().items() if v is not None}
+    await db.load_products.update_one({"id": product_id}, {"$set": update})
+    existing.update(update)
+    return LoadProduct(**{k: v for k, v in existing.items() if k != "_id"})
+
+
+@api_router.delete("/load-products/{product_id}")
+async def delete_load_product(product_id: str, master: dict = Depends(require_master)):
+    res = await db.load_products.delete_one({"id": product_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+    return {"ok": True}
+
+
+# ---------------- Hoja de carga: hojas ----------------
+@api_router.get("/load-sheets", response_model=List[LoadSheetPublic])
+async def list_load_sheets(master: dict = Depends(require_master)):
+    sheets = await db.load_sheets.find().sort("created_at", -1).to_list(1000)
+    return [LoadSheetPublic(**{k: v for k, v in s.items() if k != "_id"}) for s in sheets]
+
+
+@api_router.post("/load-sheets", response_model=LoadSheetPublic)
+async def create_load_sheet(req: LoadSheetCreate, master: dict = Depends(require_master)):
+    if not req.technician_name.strip():
+        raise HTTPException(status_code=400, detail="El nombre del técnico es obligatorio")
+    if req.payment_type not in (None, "", "contado", "financiado"):
+        raise HTTPException(status_code=400, detail="Tipo de pago inválido")
+    doc = req.dict()
+    doc.update({
+        "id": str(uuid.uuid4()),
+        "created_by": master["id"],
+        "created_by_name": master["name"],
+        "created_at": now_iso(),
+    })
+    await db.load_sheets.insert_one(doc)
+    return LoadSheetPublic(**{k: v for k, v in doc.items() if k != "_id"})
+
+
+@api_router.delete("/load-sheets/{sheet_id}")
+async def delete_load_sheet(sheet_id: str, master: dict = Depends(require_master)):
+    res = await db.load_sheets.delete_one({"id": sheet_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Hoja de carga no encontrada")
     return {"ok": True}
 
 
